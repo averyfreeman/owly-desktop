@@ -17,21 +17,27 @@ case "$TARGET" in
     ;;
 esac
 
-mkdir -p "$RESOURCE_DIR"
+if [[ ! "$BACKEND_VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+  echo "invalid backend version pin: $BACKEND_VERSION" >&2
+  exit 1
+fi
 
 if [[ -n "${GLOAMY_SIDECAR_PATH:-}" ]]; then
   if [[ ! -x "$GLOAMY_SIDECAR_PATH" ]]; then
     echo "GLOAMY_SIDECAR_PATH is not an executable file" >&2
     exit 1
   fi
-  install -m 0755 "$GLOAMY_SIDECAR_PATH" "$DESTINATION"
+  candidate="$GLOAMY_SIDECAR_PATH"
 else
   WORK_DIR="$(mktemp -d)"
   trap 'rm -rf "$WORK_DIR"' EXIT
   ASSET="gloamy-$TARGET.tar.gz"
   RELEASE_URL="https://github.com/$BACKEND_REPOSITORY/releases/download/v$BACKEND_VERSION"
 
-  curl --fail --location --silent --show-error "$RELEASE_URL/$ASSET" -o "$WORK_DIR/$ASSET"
+  curl --fail --location --silent --show-error "$RELEASE_URL/$ASSET" -o "$WORK_DIR/$ASSET" || {
+    echo "backend $BACKEND_VERSION has no downloadable $ASSET at $RELEASE_URL" >&2
+    exit 1
+  }
   curl --fail --location --silent --show-error "$RELEASE_URL/SHA256SUMS" -o "$WORK_DIR/SHA256SUMS"
 
   CHECKSUM_LINE="$(awk -v asset="$ASSET" '$2 == asset { print; exit }' "$WORK_DIR/SHA256SUMS")"
@@ -48,18 +54,21 @@ else
 
   mkdir "$WORK_DIR/unpacked"
   tar -xzf "$WORK_DIR/$ASSET" -C "$WORK_DIR/unpacked"
-  if [[ ! -x "$WORK_DIR/unpacked/gloamy" ]]; then
-    echo "release asset does not contain an executable gloamy binary" >&2
+  candidate="$WORK_DIR/unpacked/gloamyd"
+  if [[ ! -x "$candidate" ]]; then
+    candidate="$WORK_DIR/unpacked/gloamy"
+  fi
+  if [[ ! -x "$candidate" ]]; then
+    echo "release asset does not contain an executable daemon" >&2
     exit 1
   fi
-  install -m 0755 "$WORK_DIR/unpacked/gloamy" "$DESTINATION"
 fi
 
-VERSION_OUTPUT="$("$DESTINATION" --version)"
-SIDECAR_VERSION="$(printf '%s\n' "$VERSION_OUTPUT" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1 || true)"
+VERSION_OUTPUT="$("$candidate" --version)"
+SIDECAR_VERSION="$(printf '%s\n' "$VERSION_OUTPUT" | sed -nE 's/^[^[:space:]]+[[:space:]]+([0-9]+\.[0-9]+\.[0-9]+)$/\1/p' || true)"
 
 if [[ -z "${GLOAMY_SIDECAR_PATH:-}" || "${GLOAMY_STRICT_SIDECAR_VERSION:-0}" == "1" ]]; then
-  if [[ "$VERSION_OUTPUT" != *"$BACKEND_VERSION"* ]]; then
+  if [[ "$SIDECAR_VERSION" != "$BACKEND_VERSION" ]]; then
     echo "sidecar version ($VERSION_OUTPUT) does not match pinned backend version $BACKEND_VERSION" >&2
     exit 1
   fi
@@ -83,4 +92,9 @@ else
   elif [[ "$SIDECAR_VERSION" != "$BACKEND_VERSION" ]]; then
     echo "[WARN] local sidecar version $SIDECAR_VERSION differs on patch from pinned backend-version.txt ($BACKEND_VERSION); allowing compatible $PINNED_MINOR.x build" >&2
   fi
+fi
+
+mkdir -p "$RESOURCE_DIR"
+if [[ ! "$candidate" -ef "$DESTINATION" ]]; then
+  install -m 0755 "$candidate" "$DESTINATION"
 fi

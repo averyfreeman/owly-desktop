@@ -54,12 +54,15 @@ For the full security contract, see
 
 ## Packaged macOS validation
 
-Build the daemon in the backend checkout, then run this from the desktop checkout:
+Initialize the pinned web submodule, then run this from the desktop checkout:
 
 ```sh
-UI_SOURCE_DIR=/path/to/web-checkout GLOAMY_SIDECAR_PATH=/path/to/backend/target/debug/gloamyd GLOAMY_SKILLS_SOURCE=/path/to/backend/contrib/skills-macos ./scripts/build-validation-macos.sh
+git submodule update --init --recursive
+./scripts/build-validation-macos.sh
 ```
 
-The command records the committed UI revision, builds a local optimized `Gloamy.app`, checks the included sidecar digest, and runs the smoke test in a temporary workspace. Pass `--debug` to build a debug app bundle. The validation app has identifier `com.gloamy.desktop.validation` so it uses a separate desktop preferences location. The test runs on loopback with its own socket and config.
+The command downloads the exact backend pin, records the committed UI revision, builds a local optimized `Gloamy.app`, checks the included sidecar digest, and runs the smoke test in a temporary workspace. Pass `--debug` to build a debug app bundle. The validation app has identifier `com.gloamy.desktop.validation` so it uses a separate desktop preferences location. The test runs on loopback with its own socket and config.
 
 The smoke verifies managed daemon startup, local pairing, OpenAPI equality between the snapshot and bundled and running daemon, a saved Memory change across restart, the office profile pin across restart, clean quit, and survival of an independently started daemon. It reports which reviewed packages the packaged daemon selected on that Mac. It does not exercise click paths in WebKit, distribution signing or notarization. The official UI submodule pin follows the web repository’s release process.
+
+Desktop PR and main CI build the daemon from the pinned backend tag. Manually dispatch Desktop CI to verify packaging with the public release archives. For a local source build, set `GLOAMY_SIDECAR_PATH` to the executable and optionally set `GLOAMY_SKILLS_SOURCE` to the backend checkout’s `contrib/skills-macos`. The desktop and web app versions advance independently. The pinned web UI and running daemon must agree on the OpenAPI major and minor.

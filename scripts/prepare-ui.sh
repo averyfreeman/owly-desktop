@@ -23,6 +23,14 @@ git -C "$SOURCE" archive HEAD | tar -x -C "$BUILD_UI"
 ln -s "$SOURCE/node_modules" "$BUILD_UI/node_modules"
 
 case "${1:-build}" in
+  dev|build)
+    python3 "$SCRIPT_DIR/check-ui-sidecar-contract.py" \
+      "$BUILD_UI/docs/openapi.json" "$REPO_ROOT/docs/openapi.json" \
+      "$REPO_ROOT/src-tauri/resources/gloamy"
+    ;;
+esac
+
+case "${1:-build}" in
   dev)
     exec pnpm --dir "$BUILD_UI" dev --host 127.0.0.1
     ;;

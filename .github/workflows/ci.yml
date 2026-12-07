@@ -6,6 +6,8 @@ on:
   pull_request:
     branches: [main]
 
+  workflow_dispatch:
+
 concurrency:
   group: desktop-ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -18,7 +20,7 @@ env:
 
 jobs:
   build:
-    name: Build (${{ matrix.target }})
+    name: ${{ github.event_name == 'workflow_dispatch' && 'Distribution' || 'Build from pinned source' }} (${{ matrix.target }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     strategy:
@@ -38,11 +40,40 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
+      - name: Read pinned backend version
+        id: backend
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(tr -d '[:space:]' < backend-version.txt)
+          [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: averyfreeman/gloamy-backend
+          ref: refs/tags/${{ steps.backend.outputs.tag }}
+          path: .desktop-build/backend
+          persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: 1.99.1
           targets: ${{ matrix.target }}
+          components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            src-tauri -> target
+            .desktop-build/backend -> target
+      - name: Build the pinned daemon from source
+        if: github.event_name != 'workflow_dispatch'
+        working-directory: .desktop-build/backend
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          cargo build --release --locked -p gloamyd --features gloamy/whatsapp-web
+          echo "GLOAMY_SIDECAR_PATH=$PWD/target/release/gloamyd" >> "$GITHUB_ENV"
+          echo "GLOAMY_STRICT_SIDECAR_VERSION=1" >> "$GITHUB_ENV"
       - uses: pnpm/action-setup@v4
         with:
           version: 12.18.0
@@ -66,26 +97,18 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Test desktop UI overlay
         run: ./scripts/prepare-ui.sh test
+      - name: Prepare and verify the pinned sidecar
+        run: ./scripts/prepare-backend-sidecar.sh
+      - name: Check native Rust on macOS
+        if: runner.os == 'macOS'
+        run: |
+          cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check
+          cargo test --manifest-path src-tauri/Cargo.toml --locked
+          cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets --locked -- -D warnings
       - name: Build native desktop app
         run: pnpm exec tauri build --bundles ${{ matrix.bundle }} --ci
-
-  host-checks:
-    name: Desktop host checks
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          toolchain: 1.99.1
-          components: rustfmt, clippy
-      - uses: Swatinem/rust-cache@v2
-      - name: Download native Gloamy sidecar
-        run: ./scripts/prepare-backend-sidecar.sh
-      - name: Check formatting
-        run: cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check
-      - name: Run host tests
-        run: cargo test --manifest-path src-tauri/Cargo.toml --locked
-      - name: Run clippy
-        run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets --locked -- -D warnings
+      - name: Validate packaged macOS lifecycle
+        if: runner.os == 'macOS'
+        env:
+          GLOAMY_SKILLS_SOURCE: ${{ github.workspace }}/.desktop-build/backend/contrib/skills-macos
+        run: ./scripts/build-validation-macos.sh
