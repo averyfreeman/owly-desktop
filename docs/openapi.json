@@ -1716,22 +1716,6 @@
         "summary": "Liveness & pairing status"
       }
     },
-    "/linq": {
-      "post": {
-        "description": "Uses the configured channel's webhook authentication.",
-        "operationId": "handleLinqMessage",
-        "responses": {
-          "200": {
-            "description": "Webhook acknowledged"
-          },
-          "404": {
-            "description": "Channel not configured"
-          }
-        },
-        "security": [],
-        "summary": "Receive a Linq webhook"
-      }
-    },
     "/metrics": {
       "get": {
         "operationId": "getPrometheusMetrics",
@@ -1784,51 +1768,6 @@
           }
         ],
         "summary": "Exchange one-time 6-digit pairing code for a persistent bearer token"
-      }
-    },
-    "/wati": {
-      "get": {
-        "operationId": "verifyWatiWebhook",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "hub.challenge",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "description": "Channel verification challenge"
-          },
-          "404": {
-            "description": "Channel not configured"
-          }
-        },
-        "security": [],
-        "summary": "Verify channel webhook registration"
-      },
-      "post": {
-        "description": "Uses the configured channel's webhook authentication.",
-        "operationId": "handleWatiMessage",
-        "responses": {
-          "200": {
-            "description": "Webhook acknowledged"
-          },
-          "404": {
-            "description": "Channel not configured"
-          }
-        },
-        "security": [],
-        "summary": "Receive a WATI webhook"
       }
     },
     "/webhook": {
