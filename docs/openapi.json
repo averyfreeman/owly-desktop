@@ -164,6 +164,9 @@
               },
               "id": {
                 "type": "string"
+              },
+              "name": {
+                "type": "string"
               }
             },
             "required": [
@@ -1381,8 +1384,22 @@
                         "catalog_revision": {
                           "type": "string"
                         },
+                        "domains": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "example": {
+                          "type": "string"
+                        },
                         "host_supported": {
                           "type": "boolean"
+                        },
+                        "inventory_count": {
+                          "description": "Skills indexed in the source domains, including candidates awaiting review",
+                          "minimum": 0,
+                          "type": "integer"
                         },
                         "ready": {
                           "type": "boolean"
@@ -1390,6 +1407,10 @@
                         "skills": {
                           "items": {
                             "properties": {
+                              "guidance": {
+                                "description": "Inline reviewed guidance for a portable domain skill",
+                                "type": "string"
+                              },
                               "id": {
                                 "type": "string"
                               },
@@ -1413,6 +1434,10 @@
                             "type": "object"
                           },
                           "type": "array"
+                        },
+                        "source_revision": {
+                          "description": "Pinned Claude-Skills source commit",
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -1439,7 +1464,7 @@
             "description": "Profile preview failed"
           }
         },
-        "summary": "Preview a profile and validate its staged packages"
+        "summary": "Preview a profile and its reviewed skill scope"
       }
     },
     "/api/profiles/{profile_id}/conversations": {
