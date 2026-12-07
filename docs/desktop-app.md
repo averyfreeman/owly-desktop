@@ -50,3 +50,16 @@ place.
 
 For the full security contract, see
 [Desktop Control Socket Security](https://github.com/averyfreeman/gloamy-app-server-oauth2/blob/main/docs/security/desktop-control-socket.md).
+
+
+## Packaged macOS validation
+
+Build the daemon in the backend checkout, then run this from the desktop checkout:
+
+```sh
+UI_SOURCE_DIR=/path/to/web-checkout GLOAMY_SIDECAR_PATH=/path/to/backend/target/debug/gloamyd GLOAMY_SKILLS_SOURCE=/path/to/backend/contrib/skills-macos ./scripts/build-validation-macos.sh
+```
+
+The command records the committed UI revision, builds a local optimized `Gloamy.app`, checks the included sidecar digest, and runs the smoke test in a temporary workspace. Pass `--debug` to build a debug app bundle. The validation app has identifier `com.gloamy.desktop.validation` so it uses a separate desktop preferences location. The test runs on loopback with its own socket and config.
+
+The smoke verifies managed daemon startup, local pairing, a saved Memory change across restart, the office profile pin across restart, clean quit, and survival of an independently started daemon. It reports which reviewed packages the packaged daemon selected on that Mac. It does not exercise click paths in WebKit, distribution signing or notarization. The official UI submodule pin follows the web repository’s release process.

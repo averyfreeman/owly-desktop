@@ -11,6 +11,8 @@ if [[ ! -f "$SOURCE/.git" && ! -d "$SOURCE/.git" ]]; then
   exit 1
 fi
 
+SOURCE="$(CDPATH='' cd -- "$SOURCE" && pwd -P)"
+
 if [[ ! -d "$SOURCE/node_modules" ]]; then
   pnpm --dir "$SOURCE" install --frozen-lockfile
 fi

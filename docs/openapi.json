@@ -1393,12 +1393,16 @@
                               "id": {
                                 "type": "string"
                               },
+                              "optional": {
+                                "type": "boolean"
+                              },
                               "status": {
                                 "enum": [
                                   "ready",
                                   "missing",
                                   "invalid",
-                                  "changed"
+                                  "changed",
+                                  "app_missing"
                                 ]
                               }
                             },
