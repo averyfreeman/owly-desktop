@@ -437,7 +437,10 @@ fn resolve_daemon_binary(app: &AppHandle) -> Result<PathBuf, String> {
     }
 
     if let Some(home) = std::env::var_os("HOME") {
-        let cargo_bin = PathBuf::from(home).join(".cargo").join("bin").join("gloamy");
+        let cargo_bin = PathBuf::from(home)
+            .join(".cargo")
+            .join("bin")
+            .join("gloamy");
         if cargo_bin.is_file() {
             return Ok(cargo_bin);
         }
@@ -486,8 +489,7 @@ mod tests {
         let _ = fs::remove_dir_all(&root);
         fs::create_dir(&root).unwrap();
         let path = root.join("desktop-preferences.json");
-        let stale_temp =
-            root.join(format!(".desktop-preferences-{}.tmp", std::process::id()));
+        let stale_temp = root.join(format!(".desktop-preferences-{}.tmp", std::process::id()));
         fs::write(&stale_temp, b"stale").unwrap();
 
         assert!(!load_keep_running(&path).unwrap());

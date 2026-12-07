@@ -42,7 +42,10 @@ pub(crate) fn verify_control_path(path: &Path) -> Result<(), String> {
     Ok(())
 }
 
-pub(crate) fn request_control(path: &Path, request: ControlRequest) -> std::io::Result<ControlResponse> {
+pub(crate) fn request_control(
+    path: &Path,
+    request: ControlRequest,
+) -> std::io::Result<ControlResponse> {
     fs::symlink_metadata(path)?;
     verify_control_path(path).map_err(std::io::Error::other)?;
     let mut stream = UnixStream::connect(path)?;
@@ -253,4 +256,3 @@ pub(crate) fn effective_uid() -> u32 {
     // SAFETY: geteuid has no preconditions and returns the current process UID.
     unsafe { libc::geteuid() }
 }
-
