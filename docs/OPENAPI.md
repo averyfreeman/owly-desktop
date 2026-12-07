@@ -83,3 +83,7 @@ The daemon stores the OpenAI key in encrypted `openai_api_key`, separate from th
 ## Memory settings
 
 The local Memory settings operations are in the contract. The desktop UI needs a web submodule pin containing the Memory backend settings panel.
+
+## Office skill profiles
+
+The office profile operations are in the local contract. The packaged app needs a web UI pin that includes the profile panel and chat indicator.
