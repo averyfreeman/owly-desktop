@@ -236,6 +236,10 @@
           "restart_required": {
             "type": "boolean"
           },
+          "selected": {
+            "description": "Whether OpenAI API-key authentication is the configured default provider",
+            "type": "boolean"
+          },
           "source": {
             "enum": [
               "none",
@@ -243,11 +247,48 @@
               "environment"
             ],
             "type": "string"
+          },
+          "stored": {
+            "description": "Whether an OpenAI credential is stored in Gloamy configuration and can be removed here",
+            "type": "boolean"
           }
         },
         "required": [
           "configured",
-          "source"
+          "source",
+          "selected",
+          "stored"
+        ],
+        "type": "object"
+      },
+      "OpenAiApiCredentialVerification": {
+        "properties": {
+          "selected": {
+            "type": "boolean"
+          },
+          "source": {
+            "enum": [
+              "none",
+              "config",
+              "environment"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "not_configured",
+              "verified",
+              "invalid_credential",
+              "insufficient_permissions",
+              "unavailable"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "source",
+          "selected"
         ],
         "type": "object"
       },
@@ -897,6 +938,35 @@
           }
         ],
         "summary": "Save an OpenAI API key without changing provider selection"
+      }
+    },
+    "/api/integrations/openai-api/credential/verify": {
+      "post": {
+        "operationId": "verifyOpenAiApiCredential",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenAiApiCredentialVerification"
+                }
+              }
+            },
+            "description": "Credential verification state"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "ownerBearerAuth": []
+          }
+        ],
+        "summary": "Verify the configured OpenAI API key using the non-inference models endpoint"
       }
     },
     "/api/integrations/openai-codex/model": {

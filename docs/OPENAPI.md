@@ -73,6 +73,9 @@ The embedded UI consumes the same host-owner OpenAI operations as the web build.
 | `POST /api/auth/owner/exchange` | implemented in web branch | host-owner code exchange |
 | `POST /api/auth/owner/logout` | implemented in web branch | volatile owner-session revocation |
 | `GET`, `PUT`, `DELETE /api/integrations/openai-api/credential` | implemented in web branch | API-key state/set/clear without returning the key |
+| `POST /api/integrations/openai-api/credential/verify` | implemented in web branch | Explicit credential check with a non-inference request; rejected, permission-denied, unavailable, selected and verified states remain distinct |
+
+The daemon stores the OpenAI key in encrypted `openai_api_key`, separate from the selected provider's generic `api_key`. The embedded UI uses the same credential form, reports whether a stored key can be removed, and does not replace an Anthropic or other provider key when an OpenAI key is changed.
 | `/api/integrations/openai-codex/oauth*` | implemented in web branch | browser sign-in, polling, cancellation |
 | `/api/integrations/openai-codex/models` | implemented in web branch | model list and current selection |
 | `POST /api/integrations/openai-codex/model` | implemented in web branch | model selection |
