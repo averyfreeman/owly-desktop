@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: desktop-ci-${{ github.workflow }}-${{ github.ref }}
+  group: desktop-ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
