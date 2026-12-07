@@ -1,18 +1,26 @@
 {
   "components": {
+    "responses": {
+      "Unauthorized": {
+        "description": "Authentication required"
+      }
+    },
     "schemas": {
       "ChatRequest": {
         "properties": {
           "message": {
             "type": "string"
           },
-          "model": {
+          "session_id": {
+            "description": "Resume a conversation session",
             "type": [
               "string",
               "null"
             ]
           },
           "thread_id": {
+            "deprecated": true,
+            "description": "Alias for session_id",
             "type": [
               "string",
               "null"
@@ -35,6 +43,42 @@
         },
         "type": "object"
       },
+      "CodexAuthorizationFlow": {
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "success",
+              "error",
+              "expired",
+              "cancelled"
+            ],
+            "type": "string"
+          },
+          "user_code": {
+            "type": "string"
+          },
+          "verification_uri": {
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ],
+        "type": "object"
+      },
       "LoginRequest": {
         "properties": {
           "client": {
@@ -53,6 +97,11 @@
       "LoginResponse": {
         "properties": {
           "client": {
+            "type": "string"
+          },
+          "employee_id": {
+            "description": "Present for a shared employee session",
+            "format": "uuid",
             "type": "string"
           },
           "expires_at": {
@@ -88,6 +137,11 @@
               "string",
               "null"
             ]
+          },
+          "employee_id": {
+            "description": "Present for a shared employee session",
+            "format": "uuid",
+            "type": "string"
           },
           "expires_at": {
             "format": "date-time",
@@ -128,21 +182,44 @@
   },
   "info": {
     "description": "Headless REST, WebSocket, and SSE API for the Gloamy autonomous agent runtime.",
-    "title": "Gloamy Desktop \u2014 Consumer & Sidecar OpenAPI Reference",
-    "version": "0.2.2",
-    "x-gloamy-component": "gloamy-frontend-desktop",
-    "x-gloamy-baseline-repo": "averyfreeman/gloamy-backend",
-    "x-gloamy-parity-summary": {
-      "implemented": 17,
-      "missing": 5,
-      "total": 22,
-      "tauri_ipc_commands": 4
-    }
+    "title": "Gloamy Gateway API",
+    "version": "0.3.4"
   },
   "openapi": "3.1.0",
   "paths": {
+    "/_app/{path}": {
+      "get": {
+        "deprecated": true,
+        "operationId": "getRetiredUiAsset",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Embedded UI asset is unavailable"
+          }
+        },
+        "security": [],
+        "summary": "Report that the gateway no longer serves embedded UI assets"
+      }
+    },
     "/api/auth/login": {
       "post": {
+        "operationId": "loginGatewaySession",
         "requestBody": {
           "content": {
             "application/json": {
@@ -172,25 +249,23 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Handshake login via X-Pairing-Code or Bearer token; returns scoped session token and Set-Cookie",
-        "x-gloamy-parity": "missing",
-        "x-gloamy-transport": "unwired"
+        "summary": "Handshake login via X-Pairing-Code or Bearer token; returns scoped session token and Set-Cookie"
       }
     },
     "/api/auth/logout": {
       "post": {
+        "operationId": "logoutGatewaySession",
         "responses": {
           "200": {
             "description": "Logged out"
           }
         },
-        "summary": "Revoke active session token and clear session cookie",
-        "x-gloamy-parity": "missing",
-        "x-gloamy-transport": "unwired"
+        "summary": "Revoke active session token and clear session cookie"
       }
     },
     "/api/auth/session": {
       "get": {
+        "operationId": "getGatewaySession",
         "responses": {
           "200": {
             "content": {
@@ -203,13 +278,12 @@
             "description": "Session metadata"
           }
         },
-        "summary": "Inspect current authenticated session",
-        "x-gloamy-parity": "missing",
-        "x-gloamy-transport": "unwired"
+        "summary": "Inspect current authenticated session"
       }
     },
     "/api/chat": {
       "post": {
+        "operationId": "sendChatMessage",
         "requestBody": {
           "content": {
             "application/json": {
@@ -232,81 +306,145 @@
             "description": "Agent response"
           }
         },
-        "summary": "Send a single-turn chat prompt to the agent",
-        "x-gloamy-parity": "implemented",
-        "x-gloamy-transport": "embedded-web-ui"
+        "summary": "Send a single-turn chat prompt to the agent"
+      }
+    },
+    "/api/cli-tools": {
+      "get": {
+        "operationId": "listCliTools",
+        "responses": {
+          "200": {
+            "description": "List discovered CLI executables"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "summary": "List discovered CLI executables"
       }
     },
     "/api/config": {
       "get": {
+        "operationId": "getRuntimeConfiguration",
         "responses": {
           "200": {
-            "description": "Config JSON"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "content": {
+                      "type": "string"
+                    },
+                    "format": {
+                      "const": "toml",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "format",
+                    "content"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Sanitized TOML wrapped in JSON"
           }
         },
-        "summary": "Get sanitized runtime config",
-        "x-gloamy-parity": "implemented",
-        "x-gloamy-transport": "embedded-web-ui"
+        "summary": "Get sanitized runtime config"
       },
       "put": {
+        "operationId": "replaceRuntimeConfiguration",
+        "requestBody": {
+          "content": {
+            "text/plain": {
+              "schema": {
+                "description": "Complete TOML configuration",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
-            "description": "Updated"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "restart_required": {
+                      "type": "boolean"
+                    },
+                    "status": {
+                      "const": "ok",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "restart_required"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Config saved"
+          },
+          "400": {
+            "description": "Invalid TOML or configuration"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
           }
         },
-        "summary": "Update runtime config",
-        "x-gloamy-parity": "implemented",
-        "x-gloamy-transport": "embedded-web-ui"
+        "summary": "Update runtime config"
       }
     },
     "/api/cost": {
       "get": {
+        "operationId": "getCostSummary",
         "responses": {
           "200": {
             "description": "Cost JSON"
           }
         },
-        "summary": "Usage & cost summary",
-        "x-gloamy-parity": "implemented",
-        "x-gloamy-transport": "embedded-web-ui"
+        "summary": "Usage & cost summary"
       }
     },
     "/api/cost/timeline": {
       "get": {
+        "operationId": "getCostTimeline",
         "responses": {
           "200": {
             "description": "Timeline JSON"
           }
         },
-        "summary": "Cost timeline series",
-        "x-gloamy-parity": "implemented",
-        "x-gloamy-transport": "embedded-web-ui"
+        "summary": "Cost timeline series"
       }
     },
     "/api/cron": {
       "get": {
+        "operationId": "listScheduledJobs",
         "responses": {
           "200": {
             "description": "Cron jobs"
           }
         },
-        "summary": "List scheduled jobs",
-        "x-gloamy-parity": "implemented",
-        "x-gloamy-transport": "embedded-web-ui"
+        "summary": "List scheduled jobs"
       },
       "post": {
+        "operationId": "createScheduledJob",
         "responses": {
           "200": {
             "description": "Created"
           }
         },
-        "summary": "Create a scheduled job",
-        "x-gloamy-parity": "implemented",
-        "x-gloamy-transport": "embedded-web-ui"
+        "summary": "Create a scheduled job"
       }
     },
     "/api/cron/{id}": {
       "delete": {
+        "operationId": "deleteScheduledJob",
         "parameters": [
           {
             "in": "path",
@@ -322,13 +460,38 @@
             "description": "Deleted"
           }
         },
-        "summary": "Delete a scheduled job",
-        "x-gloamy-parity": "implemented",
-        "x-gloamy-transport": "embedded-web-ui"
+        "summary": "Delete a scheduled job"
+      }
+    },
+    "/api/doctor": {
+      "get": {
+        "operationId": "inspectDiagnostics",
+        "responses": {
+          "200": {
+            "description": "Diagnostic results and summary"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "summary": "Run daemon diagnostics and report findings"
+      },
+      "post": {
+        "operationId": "runDiagnostics",
+        "responses": {
+          "200": {
+            "description": "Diagnostic results and summary"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "summary": "Run daemon diagnostics and report findings"
       }
     },
     "/api/events": {
       "get": {
+        "operationId": "subscribeGatewayEvents",
         "parameters": [
           {
             "in": "query",
@@ -350,47 +513,269 @@
             "description": "Observability stream disabled"
           }
         },
-        "summary": "Opt-in SSE observability stream (pass ?observability=off to suppress)",
-        "x-gloamy-parity": "implemented",
-        "x-gloamy-transport": "embedded-web-ui"
+        "summary": "Opt-in SSE observability stream (pass ?observability=off to suppress)"
+      }
+    },
+    "/api/health": {
+      "get": {
+        "operationId": "getComponentHealth",
+        "responses": {
+          "200": {
+            "description": "Get the runtime component health snapshot"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "summary": "Get the runtime component health snapshot"
       }
     },
     "/api/history": {
       "get": {
+        "operationId": "listConversationHistory",
         "responses": {
           "200": {
             "description": "History list"
           }
         },
-        "summary": "List recent conversation threads",
-        "x-gloamy-parity": "implemented",
-        "x-gloamy-transport": "embedded-web-ui"
+        "summary": "List recent conversation threads"
+      }
+    },
+    "/api/integrations": {
+      "get": {
+        "operationId": "listIntegrations",
+        "responses": {
+          "200": {
+            "description": "List integration types, status and setup capabilities"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "summary": "List integration types, status and setup capabilities"
+      }
+    },
+    "/api/integrations/openai-codex/model": {
+      "post": {
+        "operationId": "selectCodexModel",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "model": {
+                    "type": "string"
+                  },
+                  "use_as_default": {
+                    "default": false,
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "model"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Model selection saved"
+          },
+          "400": {
+            "description": "Invalid selection"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Apply an authorized Codex model selection"
+      }
+    },
+    "/api/integrations/openai-codex/models": {
+      "get": {
+        "operationId": "listCodexModels",
+        "responses": {
+          "200": {
+            "description": "Models and selection state"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List available Codex models and recommendation source"
+      }
+    },
+    "/api/integrations/openai-codex/oauth": {
+      "post": {
+        "operationId": "startCodexAuthorization",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodexAuthorizationFlow"
+                }
+              }
+            },
+            "description": "Authorization details"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Authorization setup unavailable"
+          },
+          "502": {
+            "description": "Provider authorization endpoint failed"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Start Codex device authorization"
+      }
+    },
+    "/api/integrations/openai-codex/oauth/{id}": {
+      "delete": {
+        "operationId": "cancelCodexAuthorization",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodexAuthorizationFlow"
+                }
+              }
+            },
+            "description": "Authorization progress"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Authorization unavailable"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Cancel Codex authorization"
+      },
+      "get": {
+        "operationId": "getCodexAuthorization",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodexAuthorizationFlow"
+                }
+              }
+            },
+            "description": "Authorization progress"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Authorization unavailable"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Inspect Codex authorization"
+      }
+    },
+    "/api/logs": {
+      "get": {
+        "operationId": "getDaemonLogs",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 200,
+              "maximum": 1000,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read recent daemon logs"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "summary": "Read recent daemon logs"
       }
     },
     "/api/memory": {
       "get": {
+        "operationId": "listMemoryEntries",
         "responses": {
           "200": {
             "description": "Memory entries"
           }
         },
-        "summary": "List memory entries",
-        "x-gloamy-parity": "implemented",
-        "x-gloamy-transport": "embedded-web-ui"
+        "summary": "List memory entries"
       },
       "post": {
+        "operationId": "storeMemoryEntry",
         "responses": {
           "200": {
             "description": "Stored"
           }
         },
-        "summary": "Store a memory entry",
-        "x-gloamy-parity": "implemented",
-        "x-gloamy-transport": "embedded-web-ui"
+        "summary": "Store a memory entry"
       }
     },
     "/api/memory/{key}": {
       "delete": {
+        "operationId": "deleteMemoryEntry",
         "parameters": [
           {
             "in": "path",
@@ -406,26 +791,60 @@
             "description": "Deleted"
           }
         },
-        "summary": "Delete a memory entry by key",
-        "x-gloamy-parity": "implemented",
-        "x-gloamy-transport": "embedded-web-ui"
+        "summary": "Delete a memory entry by key"
+      }
+    },
+    "/api/models/catalog/reload": {
+      "post": {
+        "operationId": "reloadModelCatalog",
+        "responses": {
+          "200": {
+            "description": "Catalog reloaded"
+          },
+          "400": {
+            "description": "Invalid catalog; previous data retained"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Reload the daemon model catalog"
+      }
+    },
+    "/api/models/pricing": {
+      "get": {
+        "operationId": "getModelPricing",
+        "responses": {
+          "200": {
+            "description": "Get model and override price data"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "summary": "Get model and override price data"
       }
     },
     "/api/openapi.json": {
       "get": {
+        "operationId": "getGatewayOpenApi",
         "responses": {
           "200": {
             "description": "OpenAPI JSON"
           }
         },
         "security": [],
-        "summary": "OpenAPI 3.1 specification document",
-        "x-gloamy-parity": "missing",
-        "x-gloamy-transport": "unwired"
+        "summary": "OpenAPI 3.1 specification document"
       }
     },
     "/api/session/{thread_id}": {
       "get": {
+        "operationId": "getConversationThread",
         "parameters": [
           {
             "in": "path",
@@ -441,38 +860,114 @@
             "description": "Thread messages"
           }
         },
-        "summary": "Fetch messages for a specific thread",
-        "x-gloamy-parity": "implemented",
-        "x-gloamy-transport": "embedded-web-ui"
+        "summary": "Fetch messages for a specific thread"
+      }
+    },
+    "/api/skills": {
+      "get": {
+        "operationId": "listSkills",
+        "responses": {
+          "200": {
+            "description": "List skills discoverable in the current runtime workspace"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "summary": "List skills discoverable in the current runtime workspace"
       }
     },
     "/api/status": {
       "get": {
+        "operationId": "getGatewayStatus",
         "responses": {
           "200": {
             "description": "Status JSON"
           }
         },
-        "summary": "Runtime & provider status",
-        "x-gloamy-parity": "implemented",
-        "x-gloamy-transport": "embedded-web-ui"
+        "summary": "Runtime & provider status"
+      }
+    },
+    "/api/tools": {
+      "get": {
+        "operationId": "listAgentTools",
+        "responses": {
+          "200": {
+            "description": "List tool names and parameter schemas"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "summary": "List tool names and parameter schemas"
       }
     },
     "/health": {
       "get": {
+        "operationId": "getGatewayHealth",
         "responses": {
           "200": {
             "description": "Gateway health status"
           }
         },
         "security": [],
-        "summary": "Liveness & pairing status",
-        "x-gloamy-parity": "implemented",
-        "x-gloamy-transport": "embedded-web-ui"
+        "summary": "Liveness & pairing status"
+      }
+    },
+    "/linq": {
+      "post": {
+        "description": "Uses the configured channel's webhook authentication.",
+        "operationId": "handleLinqMessage",
+        "responses": {
+          "200": {
+            "description": "Webhook acknowledged"
+          },
+          "404": {
+            "description": "Channel not configured"
+          }
+        },
+        "security": [],
+        "summary": "Receive a Linq webhook"
+      }
+    },
+    "/metrics": {
+      "get": {
+        "operationId": "getPrometheusMetrics",
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Prometheus exposition"
+          }
+        },
+        "security": [],
+        "summary": "Fetch Prometheus metrics"
+      }
+    },
+    "/nextcloud-talk": {
+      "post": {
+        "description": "Uses the configured channel's webhook authentication.",
+        "operationId": "handleNextcloudTalkMessage",
+        "responses": {
+          "200": {
+            "description": "Webhook acknowledged"
+          },
+          "404": {
+            "description": "Channel not configured"
+          }
+        },
+        "security": [],
+        "summary": "Receive a Nextcloud Talk webhook"
       }
     },
     "/pair": {
       "post": {
+        "operationId": "pairLegacyDevice",
         "responses": {
           "200": {
             "description": "Paired token returned"
@@ -486,13 +981,153 @@
             "pairingCode": []
           }
         ],
-        "summary": "Exchange one-time 6-digit pairing code for a persistent bearer token",
-        "x-gloamy-parity": "implemented",
-        "x-gloamy-transport": "embedded-web-ui"
+        "summary": "Exchange one-time 6-digit pairing code for a persistent bearer token"
+      }
+    },
+    "/wati": {
+      "get": {
+        "operationId": "verifyWatiWebhook",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "hub.challenge",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Channel verification challenge"
+          },
+          "404": {
+            "description": "Channel not configured"
+          }
+        },
+        "security": [],
+        "summary": "Verify channel webhook registration"
+      },
+      "post": {
+        "description": "Uses the configured channel's webhook authentication.",
+        "operationId": "handleWatiMessage",
+        "responses": {
+          "200": {
+            "description": "Webhook acknowledged"
+          },
+          "404": {
+            "description": "Channel not configured"
+          }
+        },
+        "security": [],
+        "summary": "Receive a WATI webhook"
+      }
+    },
+    "/webhook": {
+      "post": {
+        "operationId": "sendWebhookMessage",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "message"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Webhook response"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Send a gateway webhook message"
+      }
+    },
+    "/whatsapp": {
+      "get": {
+        "operationId": "verifyWhatsAppWebhook",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "hub.mode",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "hub.verify_token",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "hub.challenge",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Channel verification challenge"
+          },
+          "404": {
+            "description": "Channel not configured"
+          }
+        },
+        "security": [],
+        "summary": "Verify channel webhook registration"
+      },
+      "post": {
+        "description": "Uses the configured channel's webhook authentication.",
+        "operationId": "handleWhatsAppMessage",
+        "responses": {
+          "200": {
+            "description": "Webhook acknowledged"
+          },
+          "404": {
+            "description": "Channel not configured"
+          }
+        },
+        "security": [],
+        "summary": "Receive a Meta WhatsApp webhook"
       }
     },
     "/ws/chat": {
       "get": {
+        "operationId": "connectChatStream",
         "parameters": [
           {
             "in": "query",
@@ -507,9 +1142,7 @@
             "description": "Switching Protocols to WebSocket"
           }
         },
-        "summary": "WebSocket bidirectional chat stream (auth via ?token=, Bearer header, or session cookie)",
-        "x-gloamy-parity": "missing",
-        "x-gloamy-transport": "unwired"
+        "summary": "WebSocket bidirectional chat stream (auth via ?token=, Bearer header, or session cookie)"
       }
     }
   },
@@ -525,24 +1158,6 @@
     {
       "description": "Local default gateway",
       "url": "http://127.0.0.1:42617"
-    }
-  ],
-  "x-tauri-ipc": [
-    {
-      "command": "get_daemon_status",
-      "sourceFile": "src-tauri/src/main.rs"
-    },
-    {
-      "command": "get_keep_daemon_running",
-      "sourceFile": "src-tauri/src/main.rs"
-    },
-    {
-      "command": "request_pairing_code",
-      "sourceFile": "src-tauri/src/main.rs"
-    },
-    {
-      "command": "set_keep_daemon_running",
-      "sourceFile": "src-tauri/src/main.rs"
     }
   ]
 }
