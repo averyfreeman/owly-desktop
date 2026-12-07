@@ -17,10 +17,6 @@ import time
 from urllib.request import Request, urlopen
 
 VALIDATION_ID = "com.gloamy.desktop.validation"
-PACKAGES = (
-    "automating-calendar", "automating-mac-apps", "automating-notes", "automating-reminders",
-    "automating-keynote", "automating-numbers", "automating-pages",
-)
 
 
 def control(path, operation):
@@ -108,7 +104,7 @@ def quit_app(process):
         raise RuntimeError("The validation app did not quit cleanly.")
 
 
-def seed(sidecar, env, state, skills):
+def seed(sidecar, env, state, skills, packages):
     subprocess.run([sidecar, "desktop-info"], env=env, check=True, capture_output=True, timeout=15)
     with socket.socket() as local:
         local.bind(("127.0.0.1", 0))
@@ -122,7 +118,7 @@ def seed(sidecar, env, state, skills):
     if skills:
         target = state / "workspace/skills"
         target.mkdir(parents=True, exist_ok=True)
-        for name in PACKAGES:
+        for name in packages:
             shutil.copytree(skills / name, target / name)
     return f"http://127.0.0.1:{port}"
 
@@ -153,6 +149,14 @@ def main():
     if digest != digest_of(args.sidecar):
         raise RuntimeError("The bundled daemon does not match the selected build input.")
     expected_contract = json.loads(args.contract.read_bytes())
+    packages = []
+    if args.skills:
+        catalog_path = args.skills.resolve().parents[1] / "src/skills/macos_packages.json"
+        catalog = json.loads(catalog_path.read_bytes())
+        packages = [package["id"] for package in catalog]
+        source_packages = {path.name for path in args.skills.iterdir() if path.is_dir()}
+        if set(packages) != source_packages or len(packages) != 16:
+            raise RuntimeError("The staged macOS skill packages do not match the 16-entry reviewed catalog.")
 
     with tempfile.TemporaryDirectory(prefix="gloo-", dir="/tmp") as folder:
         root = Path(folder)
@@ -164,7 +168,7 @@ def main():
         if json.loads(generated) != expected_contract:
             raise RuntimeError("The bundled daemon OpenAPI differs from the expected snapshot.")
         sock = root / f"gloamy-{os.geteuid()}" / "control.sock"
-        url = seed(sidecar, env, config, args.skills)
+        url = seed(sidecar, env, config, args.skills, packages)
         profile_thread = None
         profile_packages = []
         try:
@@ -183,12 +187,22 @@ def main():
                 )
                 assert stored["configured_backend"] == "markdown" and stored["restart_required"]
                 if args.skills:
-                    preview = call(url, "/api/profiles/office-assistant", token=token)
+                    profiles = call(url, "/api/profiles", token=token)["profiles"]
+                    assert len(profiles) == 9
+                    assert "office-assistant" not in {profile["id"] for profile in profiles}
+                    assert all(profile["id"].replace("-", "").isalnum() for profile in profiles)
+                    assert all(profile["name"].replace(" ", "").isalnum() for profile in profiles)
+                    preview = call(url, "/api/profiles/finance", token=token)
                     assert preview["ready"]
-                    result = call(url, "/api/profiles/office-assistant/conversations", method="POST", token=token)
+                    assert len(preview["skills"]) == 18
+                    assert {skill["id"] for skill in preview["skills"] if skill["id"].startswith("finance/")} == {
+                        "finance/financial-analyst", "finance/saas-metrics-coach",
+                    }
+                    result = call(url, "/api/profiles/finance/conversations", method="POST", token=token)
                     profile_thread = result["thread_id"]
                     profile_packages = [skill["id"] for skill in preview["skills"] if skill["status"] == "ready"]
                     thread = call(url, f"/api/session/{profile_thread}", token=token)
+                    assert thread["skill_profile"]["id"] == "finance"
                     assert thread["skill_profile"]["catalog_revision"] == preview["catalog_revision"]
                 quit_app(app)
                 if sock.exists():
@@ -223,7 +237,7 @@ def main():
             "bundle": str(args.bundle), "identifier": VALIDATION_ID,
             "sidecar_sha256": digest, "gateway_version": managed["gateway_version"],
             "verified": ["managed startup and quit", "paired API", "packaged and running OpenAPI parity", "Memory change across restart", "external daemon survives quit"]
-            + (["office profile preview and thread pin across restart"] if args.skills else []),
+            + (["nine domain profiles, macOS package composition, and Finance thread pin across restart"] if args.skills else []),
             "profile_packages": profile_packages,
         }, indent=2))
 
