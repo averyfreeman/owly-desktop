@@ -39,8 +39,17 @@
           },
           "response": {
             "type": "string"
+          },
+          "thread_id": {
+            "description": "Session identifier to resume in future turns",
+            "type": "string"
           }
         },
+        "required": [
+          "response",
+          "model",
+          "thread_id"
+        ],
         "type": "object"
       },
       "CodexAuthorizationFlow": {
@@ -76,6 +85,84 @@
         "required": [
           "id",
           "status"
+        ],
+        "type": "object"
+      },
+      "ConversationHistory": {
+        "properties": {
+          "history": {
+            "items": {
+              "properties": {
+                "created_at": {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "message_count": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "updated_at": {
+                  "format": "date-time",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "updated_at",
+                "created_at",
+                "message_count"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "history"
+        ],
+        "type": "object"
+      },
+      "ConversationMessage": {
+        "properties": {
+          "content": {
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "user",
+              "assistant"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "content"
+        ],
+        "type": "object"
+      },
+      "ConversationThread": {
+        "properties": {
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/ConversationMessage"
+            },
+            "type": "array"
+          },
+          "thread_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "thread_id",
+          "messages"
         ],
         "type": "object"
       },
@@ -304,6 +391,15 @@
               }
             },
             "description": "Agent response"
+          },
+          "400": {
+            "description": "Invalid chat request"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Session not found"
           }
         },
         "summary": "Send a single-turn chat prompt to the agent"
@@ -535,7 +631,17 @@
         "operationId": "listConversationHistory",
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationHistory"
+                }
+              }
+            },
             "description": "History list"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
           }
         },
         "summary": "List recent conversation threads"
@@ -857,7 +963,20 @@
         ],
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationThread"
+                }
+              }
+            },
             "description": "Thread messages"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Session not found"
           }
         },
         "summary": "Fetch messages for a specific thread"
