@@ -81,6 +81,20 @@ def pair_daemon(sock, url):
     return call(url, "/pair", method="POST", code=pair["code"])["token"]
 
 
+def installed_app_ids(catalog):
+    ids = sorted({app for package in catalog for app in package["apps"]})
+    script = (
+        'ObjC.import("AppKit"); const ids = ' + json.dumps(ids) + '; '
+        'ids.filter(id => !$.NSWorkspace.sharedWorkspace.'
+        'URLForApplicationWithBundleIdentifier(id).isNil()).join("\\n");'
+    )
+    result = subprocess.run(
+        ["/usr/bin/osascript", "-l", "JavaScript", "-e", script],
+        check=True, capture_output=True, text=True, timeout=15,
+    )
+    return set(result.stdout.splitlines())
+
+
 def quit_app(process):
     script = (
         'ObjC.import("AppKit"); function run(argv) { '
@@ -150,13 +164,16 @@ def main():
         raise RuntimeError("The bundled daemon does not match the selected build input.")
     expected_contract = json.loads(args.contract.read_bytes())
     packages = []
+    catalog_entries = []
+    installed_apps = set()
     if args.skills:
         catalog_path = args.skills.resolve().parents[1] / "src/skills/macos_packages.json"
-        catalog = json.loads(catalog_path.read_bytes())
-        packages = [package["id"] for package in catalog]
+        catalog_entries = json.loads(catalog_path.read_bytes())
+        packages = [package["id"] for package in catalog_entries]
         source_packages = {path.name for path in args.skills.iterdir() if path.is_dir()}
         if set(packages) != source_packages or len(packages) != 16:
             raise RuntimeError("The staged macOS skill packages do not match the 16-entry reviewed catalog.")
+        installed_apps = installed_app_ids(catalog_entries)
 
     with tempfile.TemporaryDirectory(prefix="gloo-", dir="/tmp") as folder:
         root = Path(folder)
@@ -194,9 +211,20 @@ def main():
                     assert all(profile["name"].replace(" ", "").isalnum() for profile in profiles)
                     preview = call(url, "/api/profiles/finance", token=token)
                     assert preview["ready"]
+                    domain_ids = {"finance/financial-analyst", "finance/saas-metrics-coach"}
+                    macos_expected = {
+                        f"macos/{entry.get('skill_name', entry['id'])}": (
+                            "ready" if not entry["apps"] or installed_apps.intersection(entry["apps"])
+                            else "app_missing"
+                        )
+                        for entry in catalog_entries
+                    }
+                    actual_status = {skill["id"]: skill["status"] for skill in preview["skills"]}
+                    expected_status = {skill_id: "ready" for skill_id in domain_ids} | macos_expected
+                    assert actual_status == expected_status, (actual_status, expected_status)
                     assert len(preview["skills"]) == 18
                     assert {skill["id"] for skill in preview["skills"] if skill["id"].startswith("finance/")} == {
-                        "finance/financial-analyst", "finance/saas-metrics-coach",
+                        *domain_ids,
                     }
                     result = call(url, "/api/profiles/finance/conversations", method="POST", token=token)
                     profile_thread = result["thread_id"]
