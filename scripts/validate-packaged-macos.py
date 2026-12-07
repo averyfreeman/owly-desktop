@@ -132,6 +132,11 @@ def main():
     parser.add_argument("bundle", type=Path)
     parser.add_argument("--sidecar", type=Path, required=True, help="Binary used as the packaging input")
     parser.add_argument("--skills", type=Path, help="Reviewed contrib/skills-macos source")
+    parser.add_argument(
+        "--contract", type=Path,
+        default=Path(__file__).resolve().parents[1] / "docs/openapi.json",
+        help="Expected canonical OpenAPI snapshot",
+    )
     args = parser.parse_args()
     contents = args.bundle.resolve() / "Contents"
     with (contents / "Info.plist").open("rb") as info_file:
@@ -147,6 +152,7 @@ def main():
     digest = digest_of(sidecar)
     if digest != digest_of(args.sidecar):
         raise RuntimeError("The bundled daemon does not match the selected build input.")
+    expected_contract = json.loads(args.contract.read_bytes())
 
     with tempfile.TemporaryDirectory(prefix="gloo-", dir="/tmp") as folder:
         root = Path(folder)
@@ -154,6 +160,9 @@ def main():
         env = {k: v for k, v in os.environ.items() if not k.startswith(("GLOAMY_", "OPENAI_"))
                and k not in {"API_KEY", "RUST_LOG"}}
         env.update(GLOAMY_CONFIG_DIR=str(config), TMPDIR=str(root))
+        generated = subprocess.check_output([sidecar, "openapi"], env=env, timeout=15)
+        if json.loads(generated) != expected_contract:
+            raise RuntimeError("The bundled daemon OpenAPI differs from the expected snapshot.")
         sock = root / f"gloamy-{os.geteuid()}" / "control.sock"
         url = seed(sidecar, env, config, args.skills)
         profile_thread = None
@@ -163,6 +172,8 @@ def main():
                 managed = wait_ready(sock, app, url)
                 assert managed["desktop_managed"] is True
                 assert call(url, "/health")["status"] == "ok"
+                if call(url, "/api/openapi.json") != expected_contract:
+                    raise RuntimeError("The running daemon OpenAPI differs from the expected snapshot.")
                 token = pair_daemon(sock, url)
                 memory = call(url, "/api/settings/memory", token=token)
                 assert memory["running_backend"] == memory["configured_backend"]
@@ -211,7 +222,7 @@ def main():
         print(json.dumps({
             "bundle": str(args.bundle), "identifier": VALIDATION_ID,
             "sidecar_sha256": digest, "gateway_version": managed["gateway_version"],
-            "verified": ["managed startup and quit", "paired API", "Memory change across restart", "external daemon survives quit"]
+            "verified": ["managed startup and quit", "paired API", "packaged and running OpenAPI parity", "Memory change across restart", "external daemon survives quit"]
             + (["office profile preview and thread pin across restart"] if args.skills else []),
             "profile_packages": profile_packages,
         }, indent=2))
