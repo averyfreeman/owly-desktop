@@ -214,6 +214,73 @@
         ],
         "type": "object"
       },
+      "OpenAiApiCredentialRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "api_key": {
+            "minLength": 1,
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "api_key"
+        ],
+        "type": "object"
+      },
+      "OpenAiApiCredentialStatus": {
+        "properties": {
+          "configured": {
+            "type": "boolean"
+          },
+          "restart_required": {
+            "type": "boolean"
+          },
+          "source": {
+            "enum": [
+              "none",
+              "config",
+              "environment"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "configured",
+          "source"
+        ],
+        "type": "object"
+      },
+      "OwnerCodeExchangeRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "type": "object"
+      },
+      "OwnerSessionResponse": {
+        "properties": {
+          "access_token": {
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "access_token",
+          "expires_at"
+        ],
+        "type": "object"
+      },
       "SessionResponse": {
         "properties": {
           "authenticated": {
@@ -252,6 +319,11 @@
     },
     "securitySchemes": {
       "bearerAuth": {
+        "scheme": "bearer",
+        "type": "http"
+      },
+      "ownerBearerAuth": {
+        "description": "Short-lived host-owner settings token issued through local gloamyd control.",
         "scheme": "bearer",
         "type": "http"
       },
@@ -348,6 +420,76 @@
           }
         },
         "summary": "Revoke active session token and clear session cookie"
+      }
+    },
+    "/api/auth/owner/exchange": {
+      "post": {
+        "operationId": "exchangeHostOwnerCode",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnerCodeExchangeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerSessionResponse"
+                }
+              }
+            },
+            "description": "Owner settings session"
+          },
+          "401": {
+            "description": "Owner code is invalid, expired, or already exchanged"
+          }
+        },
+        "security": [],
+        "summary": "Exchange a local host-owner code for a short-lived settings token"
+      }
+    },
+    "/api/auth/owner/logout": {
+      "post": {
+        "operationId": "logoutHostOwnerSession",
+        "responses": {
+          "200": {
+            "description": "Owner settings session revoked"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "ownerBearerAuth": []
+          }
+        ],
+        "summary": "Revoke a host-owner settings session"
+      }
+    },
+    "/api/auth/owner/session": {
+      "get": {
+        "operationId": "getHostOwnerSession",
+        "responses": {
+          "200": {
+            "description": "Owner settings session is active"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "ownerBearerAuth": []
+          }
+        ],
+        "summary": "Check a short-lived host-owner settings session"
       }
     },
     "/api/auth/session": {
@@ -661,6 +803,102 @@
         "summary": "List integration types, status and setup capabilities"
       }
     },
+    "/api/integrations/openai-api/credential": {
+      "delete": {
+        "operationId": "deleteOpenAiApiCredential",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenAiApiCredentialStatus"
+                }
+              }
+            },
+            "description": "Stored credential removed; environment credentials may remain"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "ownerBearerAuth": []
+          }
+        ],
+        "summary": "Remove the OpenAI API key stored in Gloamy configuration"
+      },
+      "get": {
+        "operationId": "getOpenAiApiCredentialStatus",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenAiApiCredentialStatus"
+                }
+              }
+            },
+            "description": "Credential presence and source"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "ownerBearerAuth": []
+          }
+        ],
+        "summary": "Read OpenAI API credential source without returning the key"
+      },
+      "put": {
+        "operationId": "saveOpenAiApiCredential",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenAiApiCredentialRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenAiApiCredentialStatus"
+                }
+              }
+            },
+            "description": "Credential saved; the key is never returned"
+          },
+          "400": {
+            "description": "An API key is required"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "ownerBearerAuth": []
+          }
+        ],
+        "summary": "Save an OpenAI API key without changing provider selection"
+      }
+    },
     "/api/integrations/openai-codex/model": {
       "post": {
         "operationId": "selectCodexModel",
@@ -701,6 +939,9 @@
         "security": [
           {
             "bearerAuth": []
+          },
+          {
+            "ownerBearerAuth": []
           }
         ],
         "summary": "Apply an authorized Codex model selection"
@@ -720,6 +961,9 @@
         "security": [
           {
             "bearerAuth": []
+          },
+          {
+            "ownerBearerAuth": []
           }
         ],
         "summary": "List available Codex models and recommendation source"
@@ -752,6 +996,9 @@
         "security": [
           {
             "bearerAuth": []
+          },
+          {
+            "ownerBearerAuth": []
           }
         ],
         "summary": "Start Codex device authorization"
@@ -791,6 +1038,9 @@
         "security": [
           {
             "bearerAuth": []
+          },
+          {
+            "ownerBearerAuth": []
           }
         ],
         "summary": "Cancel Codex authorization"
@@ -828,6 +1078,9 @@
         "security": [
           {
             "bearerAuth": []
+          },
+          {
+            "ownerBearerAuth": []
           }
         ],
         "summary": "Inspect Codex authorization"

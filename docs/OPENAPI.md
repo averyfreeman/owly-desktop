@@ -63,3 +63,16 @@ flowchart LR
 | `GET /health` | **implemented** | embedded web UI |
 | `POST /pair` | **implemented** | embedded web UI |
 | `GET /ws/chat` | **missing** | _not wired_ |
+
+## Shared owner settings
+
+The embedded UI consumes the same host-owner OpenAI operations as the web build. Its settings flow uses the one-time code issued by `gloamyd --config-dir <DAEMON_CONFIG_DIR> owner-code`, keeps the resulting token in memory, and revokes it when the settings dialog closes. The desktop app's own local control socket does not issue this code; the command must target the shared daemon's config directory. The desktop `ui` submodule now points to web commit `22db1b2`; packaged launch verification remains open.
+
+| Endpoint | UI status | Implementation |
+| :--- | :--- | :--- |
+| `POST /api/auth/owner/exchange` | implemented in web branch | host-owner code exchange |
+| `POST /api/auth/owner/logout` | implemented in web branch | volatile owner-session revocation |
+| `GET`, `PUT`, `DELETE /api/integrations/openai-api/credential` | implemented in web branch | API-key state/set/clear without returning the key |
+| `/api/integrations/openai-codex/oauth*` | implemented in web branch | browser sign-in, polling, cancellation |
+| `/api/integrations/openai-codex/models` | implemented in web branch | model list and current selection |
+| `POST /api/integrations/openai-codex/model` | implemented in web branch | model selection |
