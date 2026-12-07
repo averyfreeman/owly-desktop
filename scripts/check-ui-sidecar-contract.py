@@ -20,11 +20,14 @@ def main(ui_path, desktop_path, daemon_path):
     daemon = json.loads(subprocess.check_output([daemon_path, "openapi"], timeout=15))
     ui_version = ui["info"]["version"]
     daemon_version = daemon["info"]["version"]
+    desktop_version = desktop["info"]["version"]
     if api_band(ui_version) != api_band(daemon_version):
         raise ValueError(f"UI expects gateway API {'.'.join(api_band(ui_version))}.x, but the sidecar reports {daemon_version}")
+    if api_band(desktop_version) != api_band(daemon_version):
+        raise ValueError(f"Desktop contract declares API {desktop_version}, but the sidecar reports {daemon_version}")
     # A locally supplied patch build may report a different patch version.
     # Compare the contract itself so incompatible shape changes never ship silently.
-    daemon["info"]["version"] = desktop["info"]["version"]
+    daemon["info"]["version"] = desktop_version
     if daemon != desktop:
         raise ValueError("Sidecar OpenAPI differs from the desktop contract snapshot")
     print(f"UI API {ui_version}, bundled daemon API {daemon_version}")
