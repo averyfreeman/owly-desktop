@@ -1305,6 +1305,143 @@
         "summary": "Fetch messages for a specific thread"
       }
     },
+    "/api/settings/memory": {
+      "get": {
+        "operationId": "getMemorySettings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "backend_options": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "configured_backend": {
+                      "type": "string"
+                    },
+                    "restart_required": {
+                      "type": "boolean"
+                    },
+                    "revision": {
+                      "description": "Revision of the stored backend selection",
+                      "type": "string"
+                    },
+                    "running_backend": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "configured_backend",
+                    "running_backend",
+                    "backend_options",
+                    "revision",
+                    "restart_required"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Memory settings"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "description": "Configuration is unavailable"
+          }
+        },
+        "summary": "Read the local daemon’s Memory backend settings"
+      },
+      "patch": {
+        "operationId": "updateMemorySettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "backend": {
+                    "type": "string"
+                  },
+                  "revision": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "revision",
+                  "backend"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "backend_options": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "configured_backend": {
+                      "type": "string"
+                    },
+                    "restart_required": {
+                      "type": "boolean"
+                    },
+                    "revision": {
+                      "description": "Revision of the stored backend selection",
+                      "type": "string"
+                    },
+                    "running_backend": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "configured_backend",
+                    "running_backend",
+                    "backend_options",
+                    "revision",
+                    "restart_required"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Saved Memory settings"
+          },
+          "400": {
+            "description": "Backend choice is unavailable"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "description": "Configuration changed since read"
+          },
+          "415": {
+            "description": "Expected application/json"
+          },
+          "422": {
+            "description": "Invalid Memory settings request"
+          },
+          "500": {
+            "description": "Configuration could not be saved"
+          }
+        },
+        "summary": "Update the stored Memory backend with a revision check"
+      }
+    },
     "/api/skills": {
       "get": {
         "operationId": "listSkills",

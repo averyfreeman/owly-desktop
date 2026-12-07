@@ -79,3 +79,7 @@ The daemon stores the OpenAI key in encrypted `openai_api_key`, separate from th
 | `/api/integrations/openai-codex/oauth*` | implemented in web branch | browser sign-in, polling, cancellation |
 | `/api/integrations/openai-codex/models` | implemented in web branch | model list and current selection |
 | `POST /api/integrations/openai-codex/model` | implemented in web branch | model selection |
+
+## Memory settings
+
+The local Memory settings operations are in the contract. The desktop UI needs a web submodule pin containing the Memory backend settings panel.
