@@ -5,7 +5,6 @@ SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)"
 REPO_ROOT="$(CDPATH='' cd -- "$SCRIPT_DIR/.." && pwd)"
 RESOURCE_DIR="$REPO_ROOT/src-tauri/resources"
 DESTINATION="$RESOURCE_DIR/gloamy"
-BACKEND_REPOSITORY="averyfreeman/gloamy-backend"
 BACKEND_VERSION="$(tr -d '[:space:]' < "$REPO_ROOT/backend-version.txt")"
 TARGET="$(rustc --print host-tuple)"
 
@@ -26,33 +25,24 @@ if [[ -n "${GLOAMY_SIDECAR_PATH:-}" ]]; then
   fi
   install -m 0755 "$GLOAMY_SIDECAR_PATH" "$DESTINATION"
 else
-  WORK_DIR="$(mktemp -d)"
-  trap 'rm -rf "$WORK_DIR"' EXIT
-  ASSET="gloamy-$TARGET.tar.gz"
-  RELEASE_URL="https://github.com/$BACKEND_REPOSITORY/releases/download/v$BACKEND_VERSION"
-
-  curl --fail --location --silent --show-error "$RELEASE_URL/$ASSET" -o "$WORK_DIR/$ASSET"
-  curl --fail --location --silent --show-error "$RELEASE_URL/SHA256SUMS" -o "$WORK_DIR/SHA256SUMS"
-
-  CHECKSUM_LINE="$(awk -v asset="$ASSET" '$2 == asset { print; exit }' "$WORK_DIR/SHA256SUMS")"
-  if [[ -z "$CHECKSUM_LINE" ]]; then
-    echo "release checksums do not contain $ASSET" >&2
+  BACKEND_SOURCE="${GLOAMY_BACKEND_PATH:-$REPO_ROOT/../gloamy-backend}"
+  if [[ ! -f "$BACKEND_SOURCE/Cargo.toml" ]]; then
+    echo "backend source not found at $BACKEND_SOURCE; set GLOAMY_BACKEND_PATH to the pinned gloamy-backend checkout" >&2
     exit 1
   fi
-  printf '%s\n' "$CHECKSUM_LINE" > "$WORK_DIR/asset.sha256"
-  if command -v sha256sum >/dev/null 2>&1; then
-    (cd "$WORK_DIR" && sha256sum -c asset.sha256)
-  else
-    (cd "$WORK_DIR" && shasum -a 256 -c asset.sha256)
-  fi
 
-  mkdir "$WORK_DIR/unpacked"
-  tar -xzf "$WORK_DIR/$ASSET" -C "$WORK_DIR/unpacked"
-  if [[ ! -x "$WORK_DIR/unpacked/gloamy" ]]; then
-    echo "release asset does not contain an executable gloamy binary" >&2
+  cargo build \
+    --release \
+    --locked \
+    --no-default-features \
+    --manifest-path "$BACKEND_SOURCE/Cargo.toml" \
+    --target "$TARGET"
+  BUILT_BINARY="$BACKEND_SOURCE/target/$TARGET/release/gloamy"
+  if [[ ! -x "$BUILT_BINARY" ]]; then
+    echo "backend build did not produce an executable at $BUILT_BINARY" >&2
     exit 1
   fi
-  install -m 0755 "$WORK_DIR/unpacked/gloamy" "$DESTINATION"
+  install -m 0755 "$BUILT_BINARY" "$DESTINATION"
 fi
 
 VERSION_OUTPUT="$("$DESTINATION" --version)"

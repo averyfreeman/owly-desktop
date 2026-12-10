@@ -1,11 +1,15 @@
 use crate::socket::*;
 use serde::{Deserialize, Serialize};
+#[cfg(test)]
 use std::fs;
+#[cfg(test)]
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::thread;
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant};
+#[cfg(test)]
+use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Manager};
 
 pub(crate) const CONTROL_DIRECTORY_MODE: u32 = 0o700;
@@ -439,7 +443,10 @@ fn resolve_daemon_binary(app: &AppHandle) -> Result<PathBuf, String> {
     }
 
     if let Some(home) = std::env::var_os("HOME") {
-        let cargo_bin = PathBuf::from(home).join(".cargo").join("bin").join("gloamy");
+        let cargo_bin = PathBuf::from(home)
+            .join(".cargo")
+            .join("bin")
+            .join("gloamy");
         if cargo_bin.is_file() {
             return Ok(cargo_bin);
         }
@@ -484,8 +491,7 @@ mod tests {
         let _ = fs::remove_dir_all(&root);
         fs::create_dir(&root).unwrap();
         let path = root.join("desktop-preferences.json");
-        let stale_temp =
-            root.join(format!(".desktop-preferences-{}.tmp", std::process::id()));
+        let stale_temp = root.join(format!(".desktop-preferences-{}.tmp", std::process::id()));
         fs::write(&stale_temp, b"stale").unwrap();
 
         assert!(!load_keep_running(&path).unwrap());

@@ -129,7 +129,9 @@ fn main() {
             match manager.begin_exit() {
                 Ok(()) => app_handle.exit(0),
                 Err(error) => {
-                    eprintln!("could not cleanly stop the managed Gloamy daemon during quit: {error}");
+                    eprintln!(
+                        "could not cleanly stop the managed Gloamy daemon during quit: {error}"
+                    );
                     manager.set_error(error);
                     manager.allow_forced_exit();
                     app_handle.exit(1);

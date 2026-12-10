@@ -7,7 +7,7 @@ Gloamy daemon only when no healthy local daemon is available. A healthy existing
 daemon is attached without ownership. The desktop webview connects to `127.0.0.1`
 or `::1`; a specific non-loopback gateway bind is not supported by this POC.
 
-The native app menu identifies the desktop build as **v0.1.1**. The adjacent
+The native app menu identifies the desktop build as **v0.1.2**. The adjacent
 gateway version label is refreshed from daemon status over the private control
 socket; older daemons without a version field display **Not reported**.
 
