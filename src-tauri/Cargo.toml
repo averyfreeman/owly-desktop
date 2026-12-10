@@ -1,7 +1,7 @@
 [package]
-name = "gloamy-desktop"
+name = "owly-desktop"
 version = "0.4.1"
-description = "Gloamy desktop application"
+description = "Owly desktop application"
 edition = "2024"
 rust-version = "1.96"
 

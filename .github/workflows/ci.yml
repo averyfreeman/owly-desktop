@@ -50,7 +50,7 @@ jobs:
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
-          repository: averyfreeman/gloamy-backend
+          repository: averyfreeman/owly-backend
           ref: refs/tags/${{ steps.backend.outputs.tag }}
           path: .desktop-build/backend
           persist-credentials: false
@@ -71,9 +71,9 @@ jobs:
         run: |
           set -euo pipefail
           git rev-parse HEAD
-          cargo build --release --locked -p gloamyd --features gloamy/whatsapp-web
-          echo "GLOAMY_SIDECAR_PATH=$PWD/target/release/gloamyd" >> "$GITHUB_ENV"
-          echo "GLOAMY_STRICT_SIDECAR_VERSION=1" >> "$GITHUB_ENV"
+          cargo build --release --locked -p owlyd --features owly/whatsapp-web
+          echo "OWLY_SIDECAR_PATH=$PWD/target/release/owlyd" >> "$GITHUB_ENV"
+          echo "OWLY_STRICT_SIDECAR_VERSION=1" >> "$GITHUB_ENV"
       - uses: pnpm/action-setup@v4
         with:
           version: 12.18.0
@@ -110,5 +110,5 @@ jobs:
       - name: Validate packaged macOS lifecycle
         if: runner.os == 'macOS'
         env:
-          GLOAMY_SKILLS_SOURCE: ${{ github.workspace }}/.desktop-build/backend/contrib/skills-macos
+          OWLY_SKILLS_SOURCE: ${{ github.workspace }}/.desktop-build/backend/contrib/skills-macos
         run: ./scripts/build-validation-macos.sh

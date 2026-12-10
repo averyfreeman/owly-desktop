@@ -1,9 +1,9 @@
-# Gloamy Desktop
+# Owly Desktop
 
-Gloamy Desktop is a Tauri 2 application for macOS Apple Silicon and Linux. It
+Owly Desktop is a Tauri 2 application for macOS Apple Silicon and Linux. It
 uses the browser UI in the pinned [`ui`](ui) submodule and manages a bundled
-Gloamy daemon built and released by the
-[backend repository](https://github.com/averyfreeman/gloamy-backend).
+Owly daemon built and released by the
+[backend repository](https://github.com/averyfreeman/owly-backend).
 
 The desktop app and browser UI are separate projects. The desktop repository
 pins an exact web UI commit, so updating the desktop frontend is an explicit
@@ -15,14 +15,14 @@ submodule change.
 - Node.js 24 and pnpm 12.18.
 - On Linux, the Tauri WebKitGTK 4.1 development libraries and desktop bundler
   dependencies listed in the [Tauri Linux prerequisites](https://v2.tauri.app/start/prerequisites/).
-- The public Gloamy backend `v0.2.2` release, which provides native daemon
+- The public Owly backend `v0.2.2` release, which provides native daemon
   binaries for the supported targets.
 
 ## Checkout and build
 
 ```bash
-git clone --recurse-submodules https://github.com/averyfreeman/gloamy-frontend-desktop.git
-cd gloamy-frontend-desktop
+git clone --recurse-submodules https://github.com/averyfreeman/owly-frontend-desktop.git
+cd owly-frontend-desktop
 pnpm install --frozen-lockfile
 pnpm --dir ui install --frozen-lockfile
 pnpm tauri:dev
@@ -33,7 +33,7 @@ the submodule checkout clean) and builds it directly with runtime-guarded deskto
 IPC support. The build script downloads the host-matching
 daemon binary from backend release `v0.2.2`, verifies it against `SHA256SUMS`,
 and stages it as a Tauri resource. For local development against a locally built daemon, set
-`GLOAMY_SIDECAR_PATH=/absolute/path/to/gloamy`.
+`OWLY_SIDECAR_PATH=/absolute/path/to/owly`.
 
 To produce a native bundle:
 
@@ -49,7 +49,7 @@ Desktop bridge and browser UI unit tests:
 
 ## Daemon and pairing
 
-On launch, the desktop app attaches to a healthy local Gloamy daemon or starts
+On launch, the desktop app attaches to a healthy local Owly daemon or starts
 its bundled daemon when none is available. It uses a same-user Unix control
 socket for status, one-time pairing-code recovery, and graceful shutdown. The
 app never stops a daemon it does not own. The **Keep daemon running after

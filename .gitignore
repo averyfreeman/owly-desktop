@@ -4,7 +4,7 @@
 /ui/dist/
 /.desktop-build/
 /src-tauri/target/
-/src-tauri/resources/gloamy
+/src-tauri/resources/owly
 /src-tauri/gen/schemas/
 /dist/
 /release-assets/

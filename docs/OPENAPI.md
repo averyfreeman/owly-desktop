@@ -1,4 +1,4 @@
-# Gloamy Desktop — OpenAPI & Tauri IPC Reference (`docs/openapi.json`)
+# Owly Desktop — OpenAPI & Tauri IPC Reference (`docs/openapi.json`)
 
 - **Spec File:** [`docs/openapi.json`](./openapi.json)
 - **HTTP/WS Parity (via embedded Web UI):** **17 / 22** backend operations wired (5 missing)
@@ -18,7 +18,7 @@ flowchart LR
     EP_HTTP["Implemented HTTP/SSE Routes\n/pair, /health, /api/chat, /api/history,\n/api/status, /api/cost*, /api/config, /api/memory*, /api/cron*"]
     EP_MISS["Unwired Backend Routes\n/api/auth/*, /ws/chat, /api/openapi.json"]
 
-    D["gloamy-backend Sidecar\n(gloamy / gloamyd)"]
+    D["owly-backend Sidecar\n(owly / owlyd)"]
 
     DT_SHELL --> IPC
     IPC --> D
@@ -66,7 +66,7 @@ flowchart LR
 
 ## Shared owner settings
 
-The embedded UI consumes the same host-owner OpenAI operations as the web build. Its settings flow uses the one-time code issued by `gloamyd --config-dir <DAEMON_CONFIG_DIR> owner-code`, keeps the resulting token in memory, and revokes it when the settings dialog closes. The desktop app's own local control socket does not issue this code; the command must target the shared daemon's config directory. The desktop `ui` submodule now points to web commit `22db1b2`; packaged launch verification remains open.
+The embedded UI consumes the same host-owner OpenAI operations as the web build. Its settings flow uses the one-time code issued by `owlyd --config-dir <DAEMON_CONFIG_DIR> owner-code`, keeps the resulting token in memory, and revokes it when the settings dialog closes. The desktop app's own local control socket does not issue this code; the command must target the shared daemon's config directory. The desktop `ui` submodule now points to web commit `22db1b2`; packaged launch verification remains open.
 
 | Endpoint | UI status | Implementation |
 | :--- | :--- | :--- |

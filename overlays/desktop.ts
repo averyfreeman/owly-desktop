@@ -22,7 +22,7 @@ export const isDesktopApp = Boolean(tauriCore)
 
 function invoke<T>(command: string, args?: Record<string, unknown>): Promise<T> {
   if (!tauriCore)
-    return Promise.reject(new Error('This command is available only in Gloamy Desktop.'))
+    return Promise.reject(new Error('This command is available only in Owly Desktop.'))
 
   return tauriCore.invoke<T>(command, args)
 }

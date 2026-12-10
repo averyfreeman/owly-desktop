@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Gloamy",
+  "productName": "Owly",
   "version": "0.4.1",
-  "identifier": "com.gloamy.desktop",
+  "identifier": "com.owly.desktop",
   "build": {
     "beforeDevCommand": {
       "script": "./scripts/prepare-backend-sidecar.sh && ./scripts/prepare-ui.sh dev",
@@ -20,7 +20,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Gloamy",
+        "title": "Owly",
         "url": "index.html#/",
         "width": 1200,
         "height": 850,
@@ -42,7 +42,7 @@
       "icons/icon.ico"
     ],
     "resources": {
-      "resources/gloamy": "gloamy"
+      "resources/owly": "owly"
     }
   }
 }

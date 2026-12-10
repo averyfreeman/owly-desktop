@@ -3,7 +3,7 @@
 Last verified: **November 11, 2026**.
 
 The Tauri desktop app uses the pinned Vue UI submodule and starts the bundled
-Gloamy daemon only when no healthy local daemon is available. A healthy existing
+Owly daemon only when no healthy local daemon is available. A healthy existing
 daemon is attached without ownership. The desktop webview connects to `127.0.0.1`
 or `::1`; a specific non-loopback gateway bind is not supported by this POC.
 
@@ -30,7 +30,7 @@ unavailable when pairing is disabled, and no HTTP endpoint generates codes.
 
 ## Local control and security
 
-The socket lives at `$TMPDIR/gloamy-<uid>/control.sock` (or the platform's
+The socket lives at `$TMPDIR/owly-<uid>/control.sock` (or the platform's
 temporary-directory equivalent), with directory mode `0700` and socket mode
 `0600`. Its only operations are status, pairing-code request, and graceful
 shutdown. It provides no generic shell command or config write. The socket
@@ -41,7 +41,7 @@ place.
 ## Troubleshooting
 
 - **Address occupied:** stop the service using the configured host and port, or
-  edit `gateway.host` / `gateway.port` in `~/.gloamy/config.toml`. The desktop
+  edit `gateway.host` / `gateway.port` in `~/.owly/config.toml`. The desktop
   app will not start a duplicate daemon.
 - **Pairing recovery unavailable:** check that pairing is enabled and use the
   desktop app. A browser cannot call the local control socket.
@@ -49,7 +49,7 @@ place.
   loopback address. An unmanaged daemon remains running when the app closes.
 
 For the full security contract, see
-[Desktop Control Socket Security](https://github.com/averyfreeman/gloamy-app-server-oauth2/blob/main/docs/security/desktop-control-socket.md).
+[Desktop Control Socket Security](https://github.com/averyfreeman/owly-app-server-oauth2/blob/main/docs/security/desktop-control-socket.md).
 
 
 ## Packaged macOS validation
@@ -61,8 +61,8 @@ git submodule update --init --recursive
 ./scripts/build-validation-macos.sh
 ```
 
-The command downloads the exact backend pin, records the committed UI revision, builds a local optimized `Gloamy.app`, checks the included sidecar digest, and runs the smoke test in a temporary workspace. Pass `--debug` to build a debug app bundle. The validation app has identifier `com.gloamy.desktop.validation` so it uses a separate desktop preferences location. The test runs on loopback with its own socket and config.
+The command downloads the exact backend pin, records the committed UI revision, builds a local optimized `Owly.app`, checks the included sidecar digest, and runs the smoke test in a temporary workspace. Pass `--debug` to build a debug app bundle. The validation app has identifier `com.owly.desktop.validation` so it uses a separate desktop preferences location. The test runs on loopback with its own socket and config.
 
 The smoke verifies managed daemon startup, local pairing, OpenAPI equality between the snapshot and bundled and running daemon, a saved Memory change across restart, the office profile pin across restart, clean quit, and survival of an independently started daemon. It reports which reviewed packages the packaged daemon selected on that Mac. It does not exercise click paths in WebKit, distribution signing or notarization. The official UI submodule pin follows the web repository’s release process.
 
-Desktop PR and main CI build the daemon from the pinned backend tag. Manually dispatch Desktop CI to verify packaging with the public release archives. For a local source build, set `GLOAMY_SIDECAR_PATH` to the executable and optionally set `GLOAMY_SKILLS_SOURCE` to the backend checkout’s `contrib/skills-macos`. The desktop and web app versions advance independently. The pinned web UI and running daemon must agree on the OpenAPI major and minor.
+Desktop PR and main CI build the daemon from the pinned backend tag. Manually dispatch Desktop CI to verify packaging with the public release archives. For a local source build, set `OWLY_SIDECAR_PATH` to the executable and optionally set `OWLY_SKILLS_SOURCE` to the backend checkout’s `contrib/skills-macos`. The desktop and web app versions advance independently. The pinned web UI and running daemon must agree on the OpenAPI major and minor.

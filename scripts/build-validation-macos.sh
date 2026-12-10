@@ -20,15 +20,15 @@ fi
 
 printf 'Web revision: %s\n' "$(git -C "$UI_SOURCE" rev-parse HEAD)"
 pnpm install --frozen-lockfile
-set -- --bundles app --config '{"identifier":"com.gloamy.desktop.validation"}'
+set -- --bundles app --config '{"identifier":"com.owly.desktop.validation"}'
 if [[ "$profile" == debug ]]; then
   set -- --debug "$@"
 fi
 ./scripts/prepare-backend-sidecar.sh
-sidecar="${GLOAMY_SIDECAR_PATH:-$REPO_ROOT/src-tauri/resources/gloamy}"
+sidecar="${OWLY_SIDECAR_PATH:-$REPO_ROOT/src-tauri/resources/owly}"
 pnpm tauri:build "$@"
-set -- "src-tauri/target/$profile/bundle/macos/Gloamy.app" --sidecar "$sidecar"
-if [[ -n "${GLOAMY_SKILLS_SOURCE:-}" ]]; then
-  set -- "$@" --skills "$GLOAMY_SKILLS_SOURCE"
+set -- "src-tauri/target/$profile/bundle/macos/Owly.app" --sidecar "$sidecar"
+if [[ -n "${OWLY_SKILLS_SOURCE:-}" ]]; then
+  set -- "$@" --skills "$OWLY_SKILLS_SOURCE"
 fi
 python3 scripts/validate-packaged-macos.py "$@"

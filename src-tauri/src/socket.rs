@@ -15,7 +15,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 pub(crate) fn control_socket_path() -> PathBuf {
     let uid = effective_uid();
     std::env::temp_dir()
-        .join(format!("gloamy-{uid}"))
+        .join(format!("owly-{uid}"))
         .join("control.sock")
 }
 
@@ -99,7 +99,7 @@ pub(crate) fn is_supported_loopback(ip: IpAddr) -> bool {
         || ip == IpAddr::V6(std::net::Ipv6Addr::LOCALHOST)
 }
 
-pub(crate) fn probe_gloamy(address: &SocketAddr) -> Result<ProbeResult, String> {
+pub(crate) fn probe_owly(address: &SocketAddr) -> Result<ProbeResult, String> {
     if address.port() == 0 {
         return Ok(ProbeResult::Unavailable);
     }
@@ -137,7 +137,7 @@ pub(crate) fn probe_gloamy(address: &SocketAddr) -> Result<ProbeResult, String> 
         && response.contains("\"status\":\"ok\"")
         && response.contains("\"paired\":")
     {
-        Ok(ProbeResult::Gloamy)
+        Ok(ProbeResult::Owly)
     } else {
         Ok(ProbeResult::Occupied)
     }

@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
-Name=Gloamy
+Name=Owly
 Comment=Local-first AI assistant desktop shell
-Exec=gloamy-desktop
-Icon=org.averyfreeman.gloamy
+Exec=owly-desktop
+Icon=org.averyfreeman.owly
 Terminal=false
 Categories=Utility;
-StartupWMClass=gloamy-desktop
+StartupWMClass=owly-desktop

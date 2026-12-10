@@ -26,7 +26,7 @@ case "${1:-build}" in
   dev|build)
     python3 "$SCRIPT_DIR/check-ui-sidecar-contract.py" \
       "$BUILD_UI/docs/openapi.json" "$REPO_ROOT/docs/openapi.json" \
-      "$REPO_ROOT/src-tauri/resources/gloamy"
+      "$REPO_ROOT/src-tauri/resources/owly"
     ;;
 esac
 

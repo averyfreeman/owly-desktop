@@ -91,7 +91,7 @@ impl DesktopManager {
             socket_path,
             preference_path: Some(preference_path),
             keep_running,
-            runtime: DesktopRuntime::unavailable("Starting Gloamy daemon…"),
+            runtime: DesktopRuntime::unavailable("Starting Owly daemon…"),
             child: None,
             allow_exit: false,
         };
@@ -137,7 +137,7 @@ impl DesktopManager {
     pub fn request_pairing_code(&mut self) -> Result<String, String> {
         let response = self
             .request(ControlRequest::RequestPairingCode)?
-            .ok_or_else(|| "Gloamy daemon control socket is unavailable".to_owned())?;
+            .ok_or_else(|| "Owly daemon control socket is unavailable".to_owned())?;
         if !response.ok {
             return Err(response
                 .error
@@ -255,8 +255,7 @@ impl DesktopManager {
                         thread::sleep(Duration::from_millis(150));
                     }
                     return Err(
-                        "an existing Gloamy daemon did not become ready within 45 seconds"
-                            .to_owned(),
+                        "an existing Owly daemon did not become ready within 45 seconds".to_owned(),
                     );
                 }
                 _ => unreachable!("control status only permits controlled startup actions"),
@@ -272,7 +271,7 @@ impl DesktopManager {
         let info = read_desktop_info(binary)?;
         let target = local_socket_addr(&info.gateway_host, info.gateway_port)?;
 
-        match startup_action(None, Some(probe_gloamy(&target)?))? {
+        match startup_action(None, Some(probe_owly(&target)?))? {
             StartupAction::AttachUnmanaged => {
                 self.runtime = DesktopRuntime {
                     ready: true,
@@ -285,7 +284,7 @@ impl DesktopManager {
             }
             StartupAction::RejectConflict => {
                 return Err(format!(
-                    "Another service is using the configured Gloamy address {}. Stop it or change gateway.host/gateway.port.",
+                    "Another service is using the configured Owly address {}. Stop it or change gateway.host/gateway.port.",
                     target
                 ));
             }
@@ -300,7 +299,7 @@ impl DesktopManager {
                 .stdout(Stdio::null())
                 .stderr(Stdio::null())
                 .spawn()
-                .map_err(|error| format!("could not start bundled Gloamy daemon: {error}"))?,
+                .map_err(|error| format!("could not start bundled Owly daemon: {error}"))?,
         );
 
         let deadline = Instant::now() + STARTUP_TIMEOUT;
@@ -312,10 +311,10 @@ impl DesktopManager {
                 return Ok(());
             }
 
-            if matches!(probe_gloamy(&target)?, ProbeResult::Occupied) {
+            if matches!(probe_owly(&target)?, ProbeResult::Occupied) {
                 let _ = self.request(ControlRequest::Shutdown);
                 return Err(format!(
-                    "Another service is using the configured Gloamy address {}. The desktop-launched daemon was asked to stop.",
+                    "Another service is using the configured Owly address {}. The desktop-launched daemon was asked to stop.",
                     target
                 ));
             }
@@ -326,20 +325,20 @@ impl DesktopManager {
                     .map_err(|error| format!("could not inspect daemon process: {error}"))?
                     .is_some()
             {
-                return Err("bundled Gloamy daemon exited before it became ready".to_owned());
+                return Err("bundled Owly daemon exited before it became ready".to_owned());
             }
             thread::sleep(Duration::from_millis(150));
         }
 
         let _ = self.request(ControlRequest::Shutdown);
-        Err("Gloamy daemon did not become ready within 45 seconds".to_owned())
+        Err("Owly daemon did not become ready within 45 seconds".to_owned())
     }
 
     fn attach_control_status(&mut self, response: ControlResponse) -> Result<(), String> {
         if !response.ok || response.ready != Some(true) {
             return Err(response
                 .error
-                .unwrap_or_else(|| "Gloamy daemon is not ready".to_owned()));
+                .unwrap_or_else(|| "Owly daemon is not ready".to_owned()));
         }
         let api_base_url = response
             .api_base_url
@@ -370,7 +369,7 @@ pub fn should_shutdown_managed_daemon(desktop_managed: bool, keep_running: bool)
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum ProbeResult {
-    Gloamy,
+    Owly,
     Occupied,
     Unavailable,
 }
@@ -403,7 +402,7 @@ fn startup_action(
     }
 
     match probe {
-        Some(ProbeResult::Gloamy) => Ok(StartupAction::AttachUnmanaged),
+        Some(ProbeResult::Owly) => Ok(StartupAction::AttachUnmanaged),
         Some(ProbeResult::Occupied) => Ok(StartupAction::RejectConflict),
         Some(ProbeResult::Unavailable) => Ok(StartupAction::StartBundled),
         None => Err("daemon startup probe did not return a result".to_owned()),
@@ -415,21 +414,21 @@ fn resolve_daemon_binary(app: &AppHandle) -> Result<PathBuf, String> {
         .path()
         .resource_dir()
         .map_err(|error| format!("cannot locate bundled resources: {error}"))?
-        .join("gloamy");
+        .join("owly");
     if packaged.is_file() {
         return Ok(packaged);
     }
 
     let development = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("resources")
-        .join("gloamy");
+        .join("owly");
     if cfg!(debug_assertions) && development.is_file() {
         return Ok(development);
     }
 
     if let Some(path_var) = std::env::var_os("PATH") {
         for dir in std::env::split_paths(&path_var) {
-            let candidate = dir.join("gloamy");
+            let candidate = dir.join("owly");
             if candidate.is_file() {
                 return Ok(candidate);
             }
@@ -437,16 +436,13 @@ fn resolve_daemon_binary(app: &AppHandle) -> Result<PathBuf, String> {
     }
 
     if let Some(home) = std::env::var_os("HOME") {
-        let cargo_bin = PathBuf::from(home)
-            .join(".cargo")
-            .join("bin")
-            .join("gloamy");
+        let cargo_bin = PathBuf::from(home).join(".cargo").join("bin").join("owly");
         if cargo_bin.is_file() {
             return Ok(cargo_bin);
         }
     }
 
-    Err("bundled Gloamy daemon binary is missing".to_owned())
+    Err("bundled Owly daemon binary is missing".to_owned())
 }
 
 fn read_desktop_info(binary: &Path) -> Result<DesktopInfo, String> {
@@ -455,15 +451,15 @@ fn read_desktop_info(binary: &Path) -> Result<DesktopInfo, String> {
         .stdin(Stdio::null())
         .stderr(Stdio::null())
         .output()
-        .map_err(|error| format!("could not read Gloamy configuration: {error}"))?;
+        .map_err(|error| format!("could not read Owly configuration: {error}"))?;
     if !output.status.success() {
-        return Err("bundled Gloamy could not load its configuration".to_owned());
+        return Err("bundled Owly could not load its configuration".to_owned());
     }
     String::from_utf8_lossy(&output.stdout)
         .lines()
         .rev()
         .find_map(|line| serde_json::from_str(line.trim()).ok())
-        .ok_or_else(|| "bundled Gloamy returned invalid desktop connection settings".to_owned())
+        .ok_or_else(|| "bundled Owly returned invalid desktop connection settings".to_owned())
 }
 
 #[cfg(test)]
@@ -485,7 +481,7 @@ mod tests {
     #[test]
     fn keep_running_preference_defaults_off_and_persists() {
         let root =
-            std::env::temp_dir().join(format!("gloamy-preferences-test-{}", std::process::id()));
+            std::env::temp_dir().join(format!("owly-preferences-test-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         fs::create_dir(&root).unwrap();
         let path = root.join("desktop-preferences.json");
@@ -551,7 +547,7 @@ mod tests {
             StartupAction::WaitForExistingControl
         );
         assert_eq!(
-            startup_action(None, Some(ProbeResult::Gloamy)).unwrap(),
+            startup_action(None, Some(ProbeResult::Owly)).unwrap(),
             StartupAction::AttachUnmanaged
         );
         assert_eq!(
@@ -580,7 +576,7 @@ mod tests {
     #[test]
     fn desktop_info_accepts_json_after_backend_startup_logs() {
         let root = std::env::temp_dir().join(format!(
-            "gloamy-desktop-info-test-{}-{}",
+            "owly-desktop-info-test-{}-{}",
             std::process::id(),
             SystemTime::now()
                 .duration_since(UNIX_EPOCH)
@@ -588,11 +584,11 @@ mod tests {
                 .as_nanos()
         ));
         fs::create_dir(&root).unwrap();
-        let binary = root.join("gloamy");
+        let binary = root.join("owly");
         fs::write(
             &binary,
             r##"#!/bin/sh
-printf '%s\n' '2026-11-15T13:08:30.619388Z  INFO gloamy::config::schema: Config loaded path=/home/example/.gloamy/config.toml source="default" initialized=false'
+printf '%s\n' '2026-11-15T13:08:30.619388Z  INFO owly::config::schema: Config loaded path=/home/example/.owly/config.toml source="default" initialized=false'
 printf '%s\n' '{"gateway_host":"127.0.0.1","gateway_port":42617}'
 "##,
         )

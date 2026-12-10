@@ -68,11 +68,10 @@ fn main() {
                 .unwrap_or_else(DesktopManager::unavailable);
             let initial_runtime = manager.runtime();
             let desktop_version = format!("v{}", env!("CARGO_PKG_VERSION"));
-            let about_text = format!("About Gloamy Desktop {desktop_version}");
+            let about_text = format!("About Owly Desktop {desktop_version}");
             let about_metadata = AboutMetadataBuilder::new()
-                .name(Some("Gloamy Desktop"))
+                .name(Some("Owly Desktop"))
                 .version(Some(desktop_version))
-                .website(Some("https://gloamy.co"))
                 .build();
             let about_item =
                 PredefinedMenuItem::about(app, Some(&about_text), Some(about_metadata))?;
@@ -85,10 +84,10 @@ fn main() {
                 None::<&str>,
             )?;
             let separator_before_quit = PredefinedMenuItem::separator(app)?;
-            let quit_item = PredefinedMenuItem::quit(app, Some("Quit Gloamy"))?;
+            let quit_item = PredefinedMenuItem::quit(app, Some("Quit Owly"))?;
             let app_menu = Submenu::with_items(
                 app,
-                "Gloamy",
+                "Owly",
                 true,
                 &[
                     &about_item,
@@ -112,7 +111,7 @@ fn main() {
             set_keep_daemon_running
         ])
         .build(tauri::generate_context!())
-        .expect("failed to build Gloamy desktop application");
+        .expect("failed to build Owly desktop application");
 
     app.run(|app_handle, event| match event {
         RunEvent::ExitRequested { api, .. } => {
@@ -130,7 +129,7 @@ fn main() {
                 Ok(()) => app_handle.exit(0),
                 Err(error) => {
                     eprintln!(
-                        "could not cleanly stop the managed Gloamy daemon during quit: {error}"
+                        "could not cleanly stop the managed Owly daemon during quit: {error}"
                     );
                     manager.set_error(error);
                     manager.allow_forced_exit();
@@ -149,7 +148,7 @@ fn main() {
             if !manager.exit_is_allowed()
                 && let Err(error) = manager.begin_exit()
             {
-                eprintln!("could not stop the managed Gloamy daemon during app exit: {error}");
+                eprintln!("could not stop the managed Owly daemon during app exit: {error}");
             }
         }
         _ => {}

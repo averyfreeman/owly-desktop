@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install gloamy-desktop binary, hicolor icons, and XDG .desktop launcher."""
+"""Install owly-desktop binary, hicolor icons, and XDG .desktop launcher."""
 
 from __future__ import annotations
 
@@ -11,8 +11,8 @@ import subprocess
 import sys
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
-RELEASE_BIN = REPO_ROOT / "src-tauri" / "target" / "release" / "gloamy-desktop"
-DESKTOP_TEMPLATE = REPO_ROOT / "packaging" / "linux" / "org.averyfreeman.gloamy.desktop"
+RELEASE_BIN = REPO_ROOT / "src-tauri" / "target" / "release" / "owly-desktop"
+DESKTOP_TEMPLATE = REPO_ROOT / "packaging" / "linux" / "org.averyfreeman.owly.desktop"
 ICONS_DIR = REPO_ROOT / "src-tauri" / "icons"
 
 ICON_MAP = {
@@ -27,7 +27,7 @@ def main() -> int:
     parser.add_argument(
         "--force",
         action="store_true",
-        help="Overwrite an existing org.averyfreeman.gloamy.desktop file",
+        help="Overwrite an existing org.averyfreeman.owly.desktop file",
     )
     args = parser.parse_args()
 
@@ -44,7 +44,7 @@ def main() -> int:
         return 1
 
     local_bin.mkdir(parents=True, exist_ok=True)
-    target_bin = local_bin / "gloamy-desktop"
+    target_bin = local_bin / "owly-desktop"
     shutil.copy2(RELEASE_BIN, target_bin)
     target_bin.chmod(0o755)
     print(f"Installed binary: {target_bin}")
@@ -53,17 +53,17 @@ def main() -> int:
         if src_icon.is_file():
             dest_dir = icons_base / size / "apps"
             dest_dir.mkdir(parents=True, exist_ok=True)
-            dest_icon = dest_dir / "org.averyfreeman.gloamy.png"
+            dest_icon = dest_dir / "org.averyfreeman.owly.png"
             shutil.copy2(src_icon, dest_icon)
             print(f"Installed icon ({size}): {dest_icon}")
 
     apps_dir.mkdir(parents=True, exist_ok=True)
-    target_desktop = apps_dir / "org.averyfreeman.gloamy.desktop"
+    target_desktop = apps_dir / "org.averyfreeman.owly.desktop"
     if target_desktop.exists() and not args.force:
         print(f"Keeping existing desktop entry: {target_desktop}")
     else:
         content = DESKTOP_TEMPLATE.read_text().replace(
-            "Exec=gloamy-desktop", f"Exec={target_bin}"
+            "Exec=owly-desktop", f"Exec={target_bin}"
         )
         target_desktop.write_text(content)
         target_desktop.chmod(0o644)

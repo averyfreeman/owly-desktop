@@ -268,7 +268,7 @@
             "type": "string"
           },
           "stored": {
-            "description": "Whether an OpenAI credential is stored in Gloamy configuration and can be removed here",
+            "description": "Whether an OpenAI credential is stored in Owly configuration and can be removed here",
             "type": "boolean"
           }
         },
@@ -383,7 +383,7 @@
         "type": "http"
       },
       "ownerBearerAuth": {
-        "description": "Short-lived host-owner settings token issued through local gloamyd control.",
+        "description": "Short-lived host-owner settings token issued through local owlyd control.",
         "scheme": "bearer",
         "type": "http"
       },
@@ -394,14 +394,14 @@
       },
       "sessionCookie": {
         "in": "cookie",
-        "name": "gloamy_session",
+        "name": "owly_session",
         "type": "apiKey"
       }
     }
   },
   "info": {
-    "description": "Headless REST, WebSocket, and SSE API for the Gloamy autonomous agent runtime.",
-    "title": "Gloamy Gateway API",
+    "description": "Headless REST, WebSocket, and SSE API for the Owly autonomous agent runtime.",
+    "title": "Owly Gateway API",
     "version": "0.4.0"
   },
   "openapi": "3.1.0",
@@ -892,7 +892,7 @@
             "ownerBearerAuth": []
           }
         ],
-        "summary": "Remove the OpenAI API key stored in Gloamy configuration"
+        "summary": "Remove the OpenAI API key stored in Owly configuration"
       },
       "get": {
         "operationId": "getOpenAiApiCredentialStatus",

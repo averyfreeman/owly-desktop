@@ -16,7 +16,7 @@ import tempfile
 import time
 from urllib.request import Request, urlopen
 
-VALIDATION_ID = "com.gloamy.desktop.validation"
+VALIDATION_ID = "com.owly.desktop.validation"
 
 
 def control(path, operation):
@@ -154,7 +154,7 @@ def main():
     if info.get("CFBundleIdentifier") != VALIDATION_ID:
         parser.error(f"Use a dedicated validation bundle with identifier {VALIDATION_ID}.")
     executable = contents / "MacOS" / info["CFBundleExecutable"]
-    sidecar = contents / "Resources/gloamy"
+    sidecar = contents / "Resources/owly"
     def digest_of(path):
         with path.open("rb") as item:
             return hashlib.file_digest(item, "sha256").hexdigest()
@@ -178,13 +178,13 @@ def main():
     with tempfile.TemporaryDirectory(prefix="gloo-", dir="/tmp") as folder:
         root = Path(folder)
         config = root / "config"
-        env = {k: v for k, v in os.environ.items() if not k.startswith(("GLOAMY_", "OPENAI_"))
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("OWLY_", "OPENAI_"))
                and k not in {"API_KEY", "RUST_LOG"}}
-        env.update(GLOAMY_CONFIG_DIR=str(config), TMPDIR=str(root))
+        env.update(OWLY_CONFIG_DIR=str(config), TMPDIR=str(root))
         generated = subprocess.check_output([sidecar, "openapi"], env=env, timeout=15)
         if json.loads(generated) != expected_contract:
             raise RuntimeError("The bundled daemon OpenAPI differs from the expected snapshot.")
-        sock = root / f"gloamy-{os.geteuid()}" / "control.sock"
+        sock = root / f"owly-{os.geteuid()}" / "control.sock"
         url = seed(sidecar, env, config, args.skills, packages)
         profile_thread = None
         profile_packages = []
