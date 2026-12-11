@@ -79,7 +79,7 @@
 -  }
 -
 -  if (trimmedCode.length >= 6 && daemonPaired.value === true) {
--    error.value = 'This daemon is already paired. Pairing codes are only available on first setup. Paste an existing bearer token (zc_...) or clear gateway.paired_tokens in config.toml and restart the daemon to re-pair.'
+-    error.value = 'This daemon is already paired. Pairing codes are only available on first setup. Paste an existing bearer token (owly_...) or clear gateway.paired_tokens in config.toml and restart the daemon to re-pair.'
 @@ -152 +180 @@
 -    <div class="grid h-full w-full grid-cols-1 overflow-y-auto md:grid-cols-2">
 +    <div class="grid h-full w-full grid-cols-2">
