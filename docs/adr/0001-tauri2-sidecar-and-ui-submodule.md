@@ -4,11 +4,11 @@
 **Date:** 2026-12-03  
 
 ## Context
-Packaging Owly as a native desktop app requires Tauri 2 Rust host code, platform-specific WebKit/WebKitGTK bundlers, and a daemon sidecar manager (`src-tauri/src/manager.rs`) communicating over a local Unix control socket. Mixing this into `owly-frontend-web` would force Rust and Linux WebKitGTK system libraries onto browser-only contributors and CI.
+Packaging Owly as a native desktop app requires Tauri 2 Rust host code, platform-specific WebKit/WebKitGTK bundlers, and a daemon sidecar manager (`src-tauri/src/manager.rs`) communicating over a local Unix control socket. Mixing this into `owly-web` would force Rust and Linux WebKitGTK system libraries onto browser-only contributors and CI.
 
 ## Decision
-1. **Dedicated Tauri 2 Host Repo:** Keep `owly-frontend-desktop` separate from `owly-frontend-web` and `owly-backend`.
-2. **Clean `ui/` Submodule:** Pin `owly-frontend-web` as `ui/` and stage `git -C ui archive HEAD` via `scripts/prepare-ui.sh` (no overlay patches).
+1. **Dedicated Tauri 2 Host Repo:** Keep `owly-desktop` separate from `owly-web` and `owly-backend`.
+2. **Clean `ui/` Submodule:** Pin `owly-web` as `ui/` and stage `git -C ui archive HEAD` via `scripts/prepare-ui.sh` (no overlay patches).
 3. **English-Only Documentation:** Consolidate `docs/i18n/en/desktop-app.md` into `docs/desktop-app.md` and drop the legacy 6-locale `docs/i18n/` tree.
 
 ## Consequences

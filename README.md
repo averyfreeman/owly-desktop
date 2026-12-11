@@ -21,8 +21,8 @@ submodule change.
 ## Checkout and build
 
 ```bash
-git clone --recurse-submodules https://github.com/averyfreeman/owly-frontend-desktop.git
-cd owly-frontend-desktop
+git clone --recurse-submodules https://github.com/averyfreeman/owly-desktop.git
+cd owly-desktop
 pnpm install --frozen-lockfile
 pnpm --dir ui install --frozen-lockfile
 pnpm tauri:dev
