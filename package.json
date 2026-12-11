@@ -1,7 +1,7 @@
 {
   "name": "owly-fork-desktop-ui",
   "private": true,
-  "version": "0.5.0",
+  "version": "0.6.0",
   "type": "module",
   "packageManager": "pnpm@12.18.0",
   "scripts": {
@@ -10,6 +10,6 @@
     "tauri:build": "tauri build"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "^2.8.0"
+    "@tauri-apps/cli": "^2.13.0"
   }
 }
