@@ -71,7 +71,7 @@ jobs:
         run: |
           set -euo pipefail
           git rev-parse HEAD
-          cargo build --release --locked -p owlyd --features owly/whatsapp-web
+          cargo build --release --locked -p owlyd
           echo "OWLY_SIDECAR_PATH=$PWD/target/release/owlyd" >> "$GITHUB_ENV"
           echo "OWLY_STRICT_SIDECAR_VERSION=1" >> "$GITHUB_ENV"
       - uses: pnpm/action-setup@v4

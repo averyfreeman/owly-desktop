@@ -561,19 +561,6 @@ mod tests {
     }
 
     #[test]
-    fn legacy_control_status_without_gateway_version_is_supported() {
-        let response: ControlResponse = serde_json::from_value(serde_json::json!({
-            "ok": true,
-            "ready": true,
-            "api_base_url": "http://127.0.0.1:42617",
-            "desktop_managed": false
-        }))
-        .unwrap();
-
-        assert_eq!(response.gateway_version, None);
-    }
-
-    #[test]
     fn desktop_info_accepts_json_after_backend_startup_logs() {
         let root = std::env::temp_dir().join(format!(
             "owly-desktop-info-test-{}-{}",

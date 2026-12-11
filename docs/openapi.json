@@ -402,7 +402,7 @@
   "info": {
     "description": "Headless REST, WebSocket, and SSE API for the Owly autonomous agent runtime.",
     "title": "Owly Gateway API",
-    "version": "0.4.0"
+    "version": "0.5.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -568,6 +568,20 @@
           }
         },
         "summary": "Inspect current authenticated session"
+      }
+    },
+    "/api/channels": {
+      "get": {
+        "operationId": "listMessagingChannels",
+        "responses": {
+          "200": {
+            "description": "List supported messaging channels and configuration status"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "summary": "List supported messaging channels and configuration status"
       }
     },
     "/api/chat": {
@@ -852,330 +866,18 @@
         "summary": "List recent conversation threads"
       }
     },
-    "/api/integrations": {
+    "/api/host/capabilities": {
       "get": {
-        "operationId": "listIntegrations",
+        "operationId": "listHostCapabilities",
         "responses": {
           "200": {
-            "description": "List integration types, status and setup capabilities"
+            "description": "List local host capabilities available on this daemon host"
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           }
         },
-        "summary": "List integration types, status and setup capabilities"
-      }
-    },
-    "/api/integrations/openai-api/credential": {
-      "delete": {
-        "operationId": "deleteOpenAiApiCredential",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OpenAiApiCredentialStatus"
-                }
-              }
-            },
-            "description": "Stored credential removed; environment credentials may remain"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          },
-          {
-            "ownerBearerAuth": []
-          }
-        ],
-        "summary": "Remove the OpenAI API key stored in Owly configuration"
-      },
-      "get": {
-        "operationId": "getOpenAiApiCredentialStatus",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OpenAiApiCredentialStatus"
-                }
-              }
-            },
-            "description": "Credential presence and source"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          },
-          {
-            "ownerBearerAuth": []
-          }
-        ],
-        "summary": "Read OpenAI API credential source without returning the key"
-      },
-      "put": {
-        "operationId": "saveOpenAiApiCredential",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/OpenAiApiCredentialRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OpenAiApiCredentialStatus"
-                }
-              }
-            },
-            "description": "Credential saved; the key is never returned"
-          },
-          "400": {
-            "description": "An API key is required"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          },
-          {
-            "ownerBearerAuth": []
-          }
-        ],
-        "summary": "Save an OpenAI API key without changing provider selection"
-      }
-    },
-    "/api/integrations/openai-api/credential/verify": {
-      "post": {
-        "operationId": "verifyOpenAiApiCredential",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OpenAiApiCredentialVerification"
-                }
-              }
-            },
-            "description": "Credential verification state"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          },
-          {
-            "ownerBearerAuth": []
-          }
-        ],
-        "summary": "Verify the configured OpenAI API key using the non-inference models endpoint"
-      }
-    },
-    "/api/integrations/openai-codex/model": {
-      "post": {
-        "operationId": "selectCodexModel",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "additionalProperties": false,
-                "properties": {
-                  "model": {
-                    "type": "string"
-                  },
-                  "use_as_default": {
-                    "default": false,
-                    "type": "boolean"
-                  }
-                },
-                "required": [
-                  "model"
-                ],
-                "type": "object"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Model selection saved"
-          },
-          "400": {
-            "description": "Invalid selection"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          },
-          {
-            "ownerBearerAuth": []
-          }
-        ],
-        "summary": "Apply an authorized Codex model selection"
-      }
-    },
-    "/api/integrations/openai-codex/models": {
-      "get": {
-        "operationId": "listCodexModels",
-        "responses": {
-          "200": {
-            "description": "Models and selection state"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          },
-          {
-            "ownerBearerAuth": []
-          }
-        ],
-        "summary": "List available Codex models and recommendation source"
-      }
-    },
-    "/api/integrations/openai-codex/oauth": {
-      "post": {
-        "operationId": "startCodexAuthorization",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CodexAuthorizationFlow"
-                }
-              }
-            },
-            "description": "Authorization details"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "404": {
-            "description": "Authorization setup unavailable"
-          },
-          "502": {
-            "description": "Provider authorization endpoint failed"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          },
-          {
-            "ownerBearerAuth": []
-          }
-        ],
-        "summary": "Start Codex device authorization"
-      }
-    },
-    "/api/integrations/openai-codex/oauth/{id}": {
-      "delete": {
-        "operationId": "cancelCodexAuthorization",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CodexAuthorizationFlow"
-                }
-              }
-            },
-            "description": "Authorization progress"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "404": {
-            "description": "Authorization unavailable"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          },
-          {
-            "ownerBearerAuth": []
-          }
-        ],
-        "summary": "Cancel Codex authorization"
-      },
-      "get": {
-        "operationId": "getCodexAuthorization",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CodexAuthorizationFlow"
-                }
-              }
-            },
-            "description": "Authorization progress"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "404": {
-            "description": "Authorization unavailable"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          },
-          {
-            "ownerBearerAuth": []
-          }
-        ],
-        "summary": "Inspect Codex authorization"
+        "summary": "List local host capabilities available on this daemon host"
       }
     },
     "/api/logs": {
@@ -1523,6 +1225,332 @@
         "summary": "Reserve a new local conversation pinned to the reviewed profile revision"
       }
     },
+    "/api/providers": {
+      "get": {
+        "operationId": "listInferenceProviders",
+        "responses": {
+          "200": {
+            "description": "List approved inference providers, status and setup capabilities"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "summary": "List approved inference providers, status and setup capabilities"
+      }
+    },
+    "/api/providers/openai-api/credential": {
+      "delete": {
+        "operationId": "deleteOpenAiApiCredential",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenAiApiCredentialStatus"
+                }
+              }
+            },
+            "description": "Stored credential removed; environment credentials may remain"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "ownerBearerAuth": []
+          }
+        ],
+        "summary": "Remove the OpenAI API key stored in Owly configuration"
+      },
+      "get": {
+        "operationId": "getOpenAiApiCredentialStatus",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenAiApiCredentialStatus"
+                }
+              }
+            },
+            "description": "Credential presence and source"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "ownerBearerAuth": []
+          }
+        ],
+        "summary": "Read OpenAI API credential source without returning the key"
+      },
+      "put": {
+        "operationId": "saveOpenAiApiCredential",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenAiApiCredentialRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenAiApiCredentialStatus"
+                }
+              }
+            },
+            "description": "Credential saved; the key is never returned"
+          },
+          "400": {
+            "description": "An API key is required"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "ownerBearerAuth": []
+          }
+        ],
+        "summary": "Save an OpenAI API key without changing provider selection"
+      }
+    },
+    "/api/providers/openai-api/credential/verify": {
+      "post": {
+        "operationId": "verifyOpenAiApiCredential",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenAiApiCredentialVerification"
+                }
+              }
+            },
+            "description": "Credential verification state"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "ownerBearerAuth": []
+          }
+        ],
+        "summary": "Verify the configured OpenAI API key using the non-inference models endpoint"
+      }
+    },
+    "/api/providers/openai-codex/model": {
+      "post": {
+        "operationId": "selectCodexModel",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "model": {
+                    "type": "string"
+                  },
+                  "use_as_default": {
+                    "default": false,
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "model"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Model selection saved"
+          },
+          "400": {
+            "description": "Invalid selection"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "ownerBearerAuth": []
+          }
+        ],
+        "summary": "Apply an authorized Codex model selection"
+      }
+    },
+    "/api/providers/openai-codex/models": {
+      "get": {
+        "operationId": "listCodexModels",
+        "responses": {
+          "200": {
+            "description": "Models and selection state"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "ownerBearerAuth": []
+          }
+        ],
+        "summary": "List available Codex models and recommendation source"
+      }
+    },
+    "/api/providers/openai-codex/oauth": {
+      "post": {
+        "operationId": "startCodexAuthorization",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodexAuthorizationFlow"
+                }
+              }
+            },
+            "description": "Authorization details"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Authorization setup unavailable"
+          },
+          "502": {
+            "description": "Provider authorization endpoint failed"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "ownerBearerAuth": []
+          }
+        ],
+        "summary": "Start Codex device authorization"
+      }
+    },
+    "/api/providers/openai-codex/oauth/{id}": {
+      "delete": {
+        "operationId": "cancelCodexAuthorization",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodexAuthorizationFlow"
+                }
+              }
+            },
+            "description": "Authorization progress"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Authorization unavailable"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "ownerBearerAuth": []
+          }
+        ],
+        "summary": "Cancel Codex authorization"
+      },
+      "get": {
+        "operationId": "getCodexAuthorization",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodexAuthorizationFlow"
+                }
+              }
+            },
+            "description": "Authorization progress"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Authorization unavailable"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "ownerBearerAuth": []
+          }
+        ],
+        "summary": "Inspect Codex authorization"
+      }
+    },
     "/api/session/{thread_id}": {
       "get": {
         "operationId": "getConversationThread",
@@ -1764,22 +1792,6 @@
         "summary": "Fetch Prometheus metrics"
       }
     },
-    "/nextcloud-talk": {
-      "post": {
-        "description": "Uses the configured channel's webhook authentication.",
-        "operationId": "handleNextcloudTalkMessage",
-        "responses": {
-          "200": {
-            "description": "Webhook acknowledged"
-          },
-          "404": {
-            "description": "Channel not configured"
-          }
-        },
-        "security": [],
-        "summary": "Receive a Nextcloud Talk webhook"
-      }
-    },
     "/pair": {
       "post": {
         "operationId": "pairLegacyDevice",
@@ -1834,65 +1846,6 @@
           }
         ],
         "summary": "Send a gateway webhook message"
-      }
-    },
-    "/whatsapp": {
-      "get": {
-        "operationId": "verifyWhatsAppWebhook",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "hub.mode",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "hub.verify_token",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "hub.challenge",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "description": "Channel verification challenge"
-          },
-          "404": {
-            "description": "Channel not configured"
-          }
-        },
-        "security": [],
-        "summary": "Verify channel webhook registration"
-      },
-      "post": {
-        "description": "Uses the configured channel's webhook authentication.",
-        "operationId": "handleWhatsAppMessage",
-        "responses": {
-          "200": {
-            "description": "Webhook acknowledged"
-          },
-          "404": {
-            "description": "Channel not configured"
-          }
-        },
-        "security": [],
-        "summary": "Receive a Meta WhatsApp webhook"
       }
     },
     "/ws/chat": {

@@ -1,6 +1,6 @@
 [package]
 name = "owly-desktop"
-version = "0.4.1"
+version = "0.5.0"
 description = "Owly desktop application"
 edition = "2024"
 rust-version = "1.96"
