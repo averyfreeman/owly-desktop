@@ -1,0 +1,77 @@
+name: Sync Web UI Submodule
+
+on:
+  schedule:
+    # Check hourly for compatible owly-web main updates
+    - cron: "17 * * * *"
+  workflow_dispatch:
+  repository_dispatch:
+    types: [owly-web-updated]
+
+concurrency:
+  group: sync-ui-submodule
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  sync-ui:
+    name: Sync ui submodule from owly-web/main
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Update ui submodule to latest compatible owly-web/main
+        shell: bash
+        run: |
+          set -euo pipefail
+          OLD_SHA="$(git rev-parse HEAD:ui)"
+          git submodule sync --recursive
+          git -C ui fetch origin main
+          NEW_SHA="$(git -C ui rev-parse origin/main)"
+
+          if [[ "$OLD_SHA" == "$NEW_SHA" ]]; then
+            echo "ui submodule is already up to date ($OLD_SHA)"
+            exit 0
+          fi
+
+          git -C ui checkout "$NEW_SHA"
+
+          # Verify OpenAPI major.minor compatibility before bumping
+          set +e
+          python3 - <<'PY'
+          import json, re, sys
+          from pathlib import Path
+
+          def band(v):
+              m = re.fullmatch(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)", v)
+              if not m:
+                  raise ValueError(f"Invalid version: {v}")
+              return m.group(1, 2)
+
+          ui_v = json.loads(Path("ui/docs/openapi.json").read_text())["info"]["version"]
+          desk_v = json.loads(Path("docs/openapi.json").read_text())["info"]["version"]
+          if band(ui_v) != band(desk_v):
+              print(f"Skipping auto-sync: owly-web OpenAPI {ui_v} does not match desktop {desk_v} minor band.")
+              sys.exit(2)
+          print(f"Compatible OpenAPI band verified: ui={ui_v}, desktop={desk_v}")
+          PY
+          status=$?
+          set -e
+          if [[ "$status" -eq 2 ]]; then
+            git -C ui checkout "$OLD_SHA"
+            exit 0
+          elif [[ "$status" -ne 0 ]]; then
+            exit "$status"
+          fi
+
+          SHORT_SHA="${NEW_SHA:0:7}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ui
+          git commit -m "chore(ui): sync owly-web submodule to $SHORT_SHA"
+          git push origin HEAD:main
