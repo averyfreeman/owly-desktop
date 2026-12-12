@@ -11,6 +11,20 @@
           "message": {
             "type": "string"
           },
+          "reasoning_effort": {
+            "description": "Optional per-request reasoning effort override (clamped per model)",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "xhigh",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "session_id": {
             "description": "Resume a conversation session",
             "type": [
@@ -35,6 +49,16 @@
       "ChatResponse": {
         "properties": {
           "model": {
+            "type": "string"
+          },
+          "reasoning_effort": {
+            "description": "Effective clamped reasoning effort used for the turn",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "xhigh"
+            ],
             "type": "string"
           },
           "response": {
@@ -104,6 +128,9 @@
                   "minimum": 0,
                   "type": "integer"
                 },
+                "preview": {
+                  "type": "string"
+                },
                 "title": {
                   "type": "string"
                 },
@@ -115,6 +142,7 @@
               "required": [
                 "id",
                 "title",
+                "preview",
                 "updated_at",
                 "created_at",
                 "message_count"
@@ -893,17 +921,39 @@
               "minimum": 1,
               "type": "integer"
             }
+          },
+          {
+            "description": "Filter logs by severity level (debug, info, warn, error)",
+            "in": "query",
+            "name": "level",
+            "schema": {
+              "enum": [
+                "debug",
+                "info",
+                "warn",
+                "error"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Filter logs by origin or source (daemon, runtime_trace, or component name)",
+            "in": "query",
+            "name": "source",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "Read recent daemon logs"
+            "description": "Read recent local daemon logs and structured runtime trace events"
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           }
         },
-        "summary": "Read recent daemon logs"
+        "summary": "Read recent local daemon logs and structured runtime trace events"
       }
     },
     "/api/memory": {
@@ -1376,6 +1426,19 @@
                   "model": {
                     "type": "string"
                   },
+                  "reasoning_effort": {
+                    "enum": [
+                      "low",
+                      "medium",
+                      "high",
+                      "xhigh",
+                      null
+                    ],
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
                   "use_as_default": {
                     "default": false,
                     "type": "boolean"
@@ -1409,7 +1472,7 @@
             "ownerBearerAuth": []
           }
         ],
-        "summary": "Apply an authorized Codex model selection"
+        "summary": "Apply an authorized Codex model and default reasoning effort selection"
       }
     },
     "/api/providers/openai-codex/models": {
@@ -1551,6 +1614,128 @@
         "summary": "Inspect Codex authorization"
       }
     },
+    "/api/providers/openai-codex/reset-policy": {
+      "patch": {
+        "operationId": "updateCodexResetPolicy",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "allow_agent_auto_apply_reset": {
+                    "type": "boolean"
+                  },
+                  "auto_apply_remaining_threshold_percent": {
+                    "maximum": 100,
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "allow_agent_auto_apply_reset",
+                  "auto_apply_remaining_threshold_percent"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Updated reset policy"
+          },
+          "400": {
+            "description": "Invalid threshold"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "ownerBearerAuth": []
+          }
+        ],
+        "summary": "Update agent auto-apply reset opt-in and custom remaining-quota percentage threshold (1-100%)"
+      }
+    },
+    "/api/providers/openai-codex/resets/apply": {
+      "post": {
+        "operationId": "applyCodexResetCredit",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "credit_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "idempotency_key": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "description": "Reset credit redemption outcome and refreshed usage"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "502": {
+            "description": "Codex App Server unavailable or reset redemption failed"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "ownerBearerAuth": []
+          }
+        ],
+        "summary": "Redeem an earned Codex subscription rate-limit reset credit"
+      }
+    },
+    "/api/providers/openai-codex/usage": {
+      "get": {
+        "operationId": "getCodexUsage",
+        "responses": {
+          "200": {
+            "description": "Codex subscription usage, reset credits, and policy"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "ownerBearerAuth": []
+          }
+        ],
+        "summary": "Read live Codex subscription usage windows, earned reset credits, and auto-apply reset policy"
+      }
+    },
     "/api/session/{thread_id}": {
       "get": {
         "operationId": "getConversationThread",
@@ -1594,6 +1779,27 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "backend_availability": {
+                      "items": {
+                        "properties": {
+                          "available": {
+                            "type": "boolean"
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "available"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "backend_options": {
                       "items": {
                         "type": "string"
@@ -1618,6 +1824,7 @@
                     "configured_backend",
                     "running_backend",
                     "backend_options",
+                    "backend_availability",
                     "revision",
                     "restart_required"
                   ],
@@ -1667,6 +1874,27 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "backend_availability": {
+                      "items": {
+                        "properties": {
+                          "available": {
+                            "type": "boolean"
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "available"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "backend_options": {
                       "items": {
                         "type": "string"
@@ -1691,6 +1919,7 @@
                     "configured_backend",
                     "running_backend",
                     "backend_options",
+                    "backend_availability",
                     "revision",
                     "restart_required"
                   ],

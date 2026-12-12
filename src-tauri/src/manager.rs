@@ -292,12 +292,22 @@ impl DesktopManager {
             _ => unreachable!("HTTP probe only permits unmanaged startup actions"),
         }
 
+        let rust_log = crate::daemon_log::resolved_rust_log(
+            std::env::var("RUST_LOG").ok().as_deref(),
+            cfg!(debug_assertions),
+        );
+        let (stdout, stderr) = crate::daemon_log::resolve_logs_dir()
+            .and_then(|dir| crate::daemon_log::open_daemon_stdio(&dir, &rust_log).ok())
+            .map(|(out, err, _path)| (out, err))
+            .unwrap_or_else(|| (Stdio::null(), Stdio::null()));
+
         self.child = Some(
             Command::new(binary)
                 .args(["daemon", "--desktop-managed"])
+                .env("RUST_LOG", &rust_log)
                 .stdin(Stdio::null())
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
+                .stdout(stdout)
+                .stderr(stderr)
                 .spawn()
                 .map_err(|error| format!("could not start bundled Owly daemon: {error}"))?,
         );
