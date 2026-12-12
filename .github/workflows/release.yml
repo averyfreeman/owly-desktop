@@ -1,0 +1,219 @@
+name: Desktop Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release (e.g. 0.6.0 or 0.6.1-beta.1)"
+        required: true
+        type: string
+      channel:
+        description: "Release channel"
+        required: true
+        default: stable
+        type: choice
+        options:
+          - stable
+          - beta
+
+concurrency:
+  group: desktop-release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  validate:
+    name: Validate release inputs
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+      backend_tag: ${{ steps.meta.outputs.backend_tag }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${{ github.event_name }}" == "push" ]]; then
+            v="${GITHUB_REF_NAME#v}"
+            channel="stable"
+          else
+            v="${{ inputs.version }}"
+            channel="${{ inputs.channel }}"
+          fi
+          [[ "$v" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-beta\.[0-9]+)?$ ]]
+
+          base_v="${v%%-*}"
+          tauri_v="$(python3 -c 'import json; print(json.load(open("src-tauri/tauri.conf.json"))["version"])')"
+          if [[ "$tauri_v" != "$base_v" ]]; then
+            echo "tauri.conf.json version ($tauri_v) does not match release version ($base_v)" >&2
+            exit 1
+          fi
+
+          backend_v="$(tr -d '[:space:]' < backend-version.txt)"
+          [[ "$backend_v" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "tag=v$v" >> "$GITHUB_OUTPUT"
+          echo "backend_tag=v$backend_v" >> "$GITHUB_OUTPUT"
+          if [[ "$channel" == "beta" || "$v" == *-beta.* ]]; then
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    name: Build ${{ matrix.target }}
+    needs: validate
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            bundle: app
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            bundle: deb
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            bundle: deb
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - name: Checkout backend macOS skills catalog for validation
+        if: runner.os == 'macOS'
+        uses: actions/checkout@v7
+        with:
+          repository: averyfreeman/owly-backend
+          ref: refs/tags/${{ needs.validate.outputs.backend_tag }}
+          path: .desktop-build/backend
+          sparse-checkout: |
+            contrib/skills-macos
+            src/skills/macos_packages.json
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            src-tauri -> target
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12.18.0
+          run_install: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: ui/.nvmrc
+          cache: pnpm
+          cache-dependency-path: ui/pnpm-lock.yaml
+      - name: Install Linux desktop dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y \
+            build-essential curl file libayatana-appindicator3-dev libssl-dev \
+            librsvg2-dev libwebkit2gtk-4.1-dev libxdo-dev wget
+      - name: Install desktop tooling
+        run: pnpm install --frozen-lockfile
+      - name: Install web UI dependencies
+        working-directory: ui
+        run: pnpm install --frozen-lockfile
+      - name: Test desktop UI overlay
+        run: ./scripts/prepare-ui.sh test
+      - name: Download & verify pinned backend release sidecar
+        run: ./scripts/prepare-backend-sidecar.sh
+      - name: Check native Rust on macOS
+        if: runner.os == 'macOS'
+        run: |
+          cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check
+          cargo test --manifest-path src-tauri/Cargo.toml --locked
+          cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets --locked -- -D warnings
+      - name: Build production desktop bundle
+        run: pnpm exec tauri build --bundles ${{ matrix.bundle }} --ci
+      - name: Package macOS release archive
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          app="src-tauri/target/release/bundle/macos/Owly.app"
+          bundle_id="$(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist")"
+          if [[ "$bundle_id" != "com.owly.desktop" ]]; then
+            echo "unexpected production bundle identifier: $bundle_id" >&2
+            exit 1
+          fi
+          mkdir -p dist
+          tar -czf "dist/Owly-${{ matrix.target }}.app.tar.gz" -C "$(dirname "$app")" "$(basename "$app")"
+      - name: Validate packaged macOS lifecycle
+        if: runner.os == 'macOS'
+        env:
+          OWLY_SKILLS_SOURCE: ${{ github.workspace }}/.desktop-build/backend/contrib/skills-macos
+        run: ./scripts/build-validation-macos.sh
+      - name: Package Linux .deb artifact
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          shopt -s nullglob
+          debs=(src-tauri/target/release/bundle/deb/*.deb)
+          if [[ "${#debs[@]}" -ne 1 ]]; then
+            echo "expected exactly 1 .deb bundle, found ${#debs[@]}" >&2
+            exit 1
+          fi
+          cp "${debs[0]}" "dist/Owly-${{ matrix.target }}.deb"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: desktop-${{ matrix.target }}
+          path: dist/*
+
+  publish:
+    name: Publish Desktop GitHub Release
+    needs: [validate, build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Generate SHA256SUMS
+        working-directory: dist
+        run: |
+          set -euo pipefail
+          test -f Owly-aarch64-apple-darwin.app.tar.gz
+          test -f Owly-x86_64-unknown-linux-gnu.deb
+          test -f Owly-aarch64-unknown-linux-gnu.deb
+          sha256sum Owly-* > SHA256SUMS
+          cat SHA256SUMS
+      - name: Create or update release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="${{ needs.validate.outputs.tag }}"
+          flags=()
+          if [[ "${{ needs.validate.outputs.prerelease }}" == "true" ]]; then
+            flags+=(--prerelease)
+          fi
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" dist/Owly-* dist/SHA256SUMS --clobber
+          else
+            gh release create "$tag" dist/Owly-* dist/SHA256SUMS \
+              --title "$tag" --generate-notes "${flags[@]}"
+          fi
